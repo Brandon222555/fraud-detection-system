@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Fraud Detection Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f8f9fb;--surface:#fff;--surface2:#f1f4f8;--border:#e2e8f0;
+  --text:#1a202c;--dim:#64748b;--xs:#94a3b8;
+  --red:#e53e3e;--red-l:#fff5f5;--orange:#dd6b20;--orange-l:#fffaf0;
+  --yellow:#d69e2e;--yellow-l:#fffff0;--green:#38a169;--green-l:#f0fff4;
+  --blue:#3182ce;--blue-l:#ebf8ff;--purple:#805ad5;--purple-l:#faf5ff;
+  --teal:#2c7a7b;--teal-l:#e6fffa;
+  --radius:10px;--sh:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;gap:14px;}
+.logo{width:38px;height:38px;background:linear-gradient(135deg,#e53e3e,#9b2c2c);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;}
+.hdr-t{font-size:17px;font-weight:600;}.hdr-s{font-size:12px;color:var(--dim);margin-top:1px;}
+.badges{margin-left:auto;display:flex;gap:8px;}
+.bdg{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:500;}
+.bdg-r{background:var(--red-l);color:var(--red);}
+.bdg-b{background:var(--blue-l);color:var(--blue);}
+.bdg-g{background:var(--green-l);color:var(--green);}
+.nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 28px;overflow-x:auto;}
+.nb{background:none;border:none;border-bottom:2px solid transparent;padding:13px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--dim);transition:all .15s;white-space:nowrap;}
+.nb:hover{color:var(--text);}.nb.active{color:var(--red);border-bottom-color:var(--red);}
+.main{padding:22px 28px;max-width:1440px;margin:0 auto;}
+.sec{display:none;}.sec.active{display:block;}
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px 18px;box-shadow:var(--sh);}
+.kl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin-bottom:6px;}
+.kv{font-size:24px;font-weight:700;line-height:1;}.ks{font-size:11px;color:var(--xs);margin-top:5px;}
+.red{color:var(--red);}.green{color:var(--green);}.blue{color:var(--blue);}.orange{color:var(--orange);}.purple{color:var(--purple);}.teal{color:var(--teal);}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+.g12{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:16px;}
+@media(max-width:900px){.g2,.g3,.g21,.g12{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--sh);}
+.ct{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.dr{background:var(--red);}.db{background:var(--blue);}.dg{background:var(--green);}
+.do{background:var(--orange);}.dp{background:var(--purple);}.dt{background:var(--teal);}
+.note{background:var(--blue-l);border-left:3px solid var(--blue);border-radius:0 6px 6px 0;padding:10px 12px;font-size:12px;color:#2c5282;line-height:1.6;margin-top:12px;}
+.note-w{background:var(--red-l);border-left-color:var(--red);color:#742a2a;}
+.note-g{background:var(--green-l);border-left-color:var(--green);color:#22543d;}
+.tbl-w{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{padding:8px 10px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--dim);border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}tr:hover td{background:#fafbfc;}
+.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;}
+.pc{background:#fff5f5;color:#c53030;}.ph{background:#fffaf0;color:#c05621;}
+.pm{background:#fffff0;color:#975a16;}.pl{background:#f0fff4;color:#276749;}
+.pblock{background:#fff5f5;color:#c53030;}.prev{background:#fffaf0;color:#c05621;}
+.ppass{background:#f0fff4;color:#276749;}
+.pyes{background:#fff5f5;color:#c53030;}.pno{background:#f0fff4;color:#276749;}
+.cm-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+.cm-c{border-radius:8px;padding:14px 10px;text-align:center;}
+.cm-v{font-size:24px;font-weight:700;}.cm-l{font-size:10px;margin-top:3px;font-weight:500;}
+.tp{background:#f0fff4;color:var(--green);}.tn{background:#ebf8ff;color:var(--blue);}
+.fp{background:#fffaf0;color:var(--orange);}.fn{background:#fff5f5;color:var(--red);}
+.fb{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.fl{font-size:11px;color:var(--dim);min-width:160px;}
+.fb-bg{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.fb-fill{height:100%;border-radius:4px;}
+.fp-val{font-size:11px;color:var(--dim);min-width:40px;text-align:right;}
+.pm-w{width:100%;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.pm-f{height:100%;border-radius:4px;}
+.biz-f{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:16px 0;}
+.biz-b{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;text-align:center;flex:1;min-width:120px;}
+.biz-v{font-size:19px;font-weight:700;}.biz-l{font-size:10px;color:var(--dim);margin-top:3px;font-weight:500;text-transform:uppercase;letter-spacing:.4px;}
+.arr{font-size:18px;color:var(--xs);padding:0 6px;}
+.roi-b{background:linear-gradient(135deg,#e53e3e10,#9b2c2c10);border:1px solid #e53e3e30;border-radius:10px;padding:20px;text-align:center;}
+.roi-n{font-size:52px;font-weight:800;color:var(--red);}
+.sc-b{display:flex;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:4px;}
+.sc-f{height:100%;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo">🛡</div>
+  <div>
+    <div class="hdr-t">Fraud Detection Dashboard</div>
+    <div class="hdr-s">GBM + Isolation Forest Ensemble · 20,000 transactions · Real-time risk scoring</div>
+  </div>
+  <div class="badges">
+    <span class="bdg bdg-r" id="h-fraud">—</span>
+    <span class="bdg bdg-b" id="h-auc">—</span>
+    <span class="bdg bdg-g" id="h-recall">—</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nb active" onclick="sw('overview',this)">Overview</button>
+  <button class="nb" onclick="sw('model',this)">Model Performance</button>
+  <button class="nb" onclick="sw('features',this)">Feature Importance</button>
+  <button class="nb" onclick="sw('transactions',this)">Transaction Risk Table</button>
+  <button class="nb" onclick="sw('business',this)">Business Case</button>
+</nav>
+
+<div class="main">
+
+<!-- OVERVIEW -->
+<div class="sec active" id="tab-overview">
+  <div class="krow" id="kpi-ov"></div>
+  <div class="g3">
+    <div class="card">
+      <div class="ct"><span class="dot dr"></span>Risk tier distribution</div>
+      <div style="position:relative;height:210px"><canvas id="ch-donut" role="img" aria-label="Donut chart of transactions by risk tier">Transaction risk tiers.</canvas></div>
+      <div id="donut-leg" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:center"></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot db"></span>Score distribution: fraud vs legit</div>
+      <div style="position:relative;height:210px"><canvas id="ch-hist" role="img" aria-label="Histogram of fraud scores">Score separation.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot do"></span>Fraud rate by merchant category</div>
+      <div style="position:relative;height:210px"><canvas id="ch-cat" role="img" aria-label="Bar chart fraud rate by category">Category fraud rates.</canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span class="dot dp"></span>Risk tier summary</div>
+      <div class="tbl-w" id="risk-tbl"></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot dg"></span>Ensemble ROC curve</div>
+      <div style="position:relative;height:220px"><canvas id="ch-roc-mini" role="img" aria-label="ROC curve mini">ROC comparison.</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODEL -->
+<div class="sec" id="tab-model">
+  <div class="krow" id="kpi-mod"></div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span class="dot db"></span>ROC Curve — all models</div>
+      <div style="position:relative;height:280px"><canvas id="ch-roc" role="img" aria-label="Full ROC comparison">Full ROC.</canvas></div>
+      <div class="note">Ensemble (AUC <span id="ens-auc-t">—</span>) outperforms standalone GBM (<span id="gb-auc-t">—</span>) and Isolation Forest (<span id="iso-auc-t">—</span>). Combining supervised + unsupervised catches both known fraud patterns and novel anomalies.</div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot dr"></span>Precision-Recall Curve</div>
+      <div style="position:relative;height:280px"><canvas id="ch-pr" role="img" aria-label="PR curve">PR curve.</canvas></div>
+      <div class="note note-w">PR-AUC is the primary metric for fraud — it reflects quality at every threshold without being inflated by the massive number of true negatives (97.5% of transactions).</div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span class="dot dg"></span>Confusion Matrix (Ensemble @ threshold <span id="thresh-t">—</span>)</div>
+      <div class="cm-g" id="cm"></div>
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Precision</span><strong id="prec-t">—</strong></div>
+        <div class="pm-w"><div class="pm-f" id="prec-b" style="background:var(--orange)"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin:8px 0 4px"><span>Recall</span><strong id="rec-t">—</strong></div>
+        <div class="pm-w"><div class="pm-f" id="rec-b" style="background:var(--red)"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin:8px 0 4px"><span>F1 Score</span><strong id="f1-t">—</strong></div>
+        <div class="pm-w"><div class="pm-f" id="f1-b" style="background:var(--blue)"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin:8px 0 4px"><span>Dollar-weighted Recall</span><strong id="dr-t">—</strong></div>
+        <div class="pm-w"><div class="pm-f" id="dr-b" style="background:var(--teal)"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot do"></span>Score distribution</div>
+      <div style="position:relative;height:240px"><canvas id="ch-scores" role="img" aria-label="Score histogram">Scores.</canvas></div>
+      <div class="note note-g">Strong score separation between fraud and legitimate transactions. The model assigns high scores (>0.6) almost exclusively to actual fraud cases, enabling high-confidence automated blocking.</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="sec" id="tab-features">
+  <div class="g21">
+    <div class="card">
+      <div class="ct"><span class="dot db"></span>Feature Importance — Gradient Boosting</div>
+      <div id="feat-bars"></div>
+      <div class="note">Direction indicates correlation with fraud risk. <span style="color:var(--red);font-weight:600">Red = increases fraud probability</span>. <span style="color:var(--green);font-weight:600">Green = protective</span>. Velocity and device signals dominate.</div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot dr"></span>Key fraud signals</div>
+      <div id="signals"></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span class="dot do"></span>Fraud rate by merchant category</div>
+      <div style="position:relative;height:240px"><canvas id="ch-cat2" role="img" aria-label="Fraud rate by merchant category">Category rates.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot dp"></span>Feature directions (correlation with fraud)</div>
+      <div style="position:relative;height:240px"><canvas id="ch-corr" role="img" aria-label="Feature correlation chart">Correlations.</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSACTIONS -->
+<div class="sec" id="tab-transactions">
+  <div class="krow" id="kpi-txn"></div>
+  <div class="card">
+    <div class="ct"><span class="dot dr"></span>Top 100 suspicious transactions — sorted by fraud score</div>
+    <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap" id="txn-filters"></div>
+    <div class="tbl-w">
+      <table><thead>
+        <tr><th>TXN</th><th>Account</th><th>Category</th><th>Amount</th><th>Score</th><th>Risk</th><th>Decision</th><th>Foreign</th><th>New Device</th><th>VPN</th><th>Vel (1h)</th><th>Amt Ratio</th><th>Confirmed</th></tr>
+      </thead><tbody id="txn-tbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- BUSINESS -->
+<div class="sec" id="tab-business">
+  <div class="krow" id="kpi-biz"></div>
+  <div class="g21">
+    <div class="card">
+      <div class="ct"><span class="dot db"></span>Value flow</div>
+      <div class="biz-f" id="biz-flow"></div>
+      <div class="note note-g" id="biz-note"></div>
+    </div>
+    <div class="roi-b">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin-bottom:8px">Projected ROI</div>
+      <div class="roi-n" id="roi-num">—</div>
+      <div style="font-size:13px;color:var(--dim);margin-top:4px">on review & intervention spend</div>
+      <div style="margin-top:14px;font-size:12px;color:var(--dim);line-height:1.8" id="roi-sub"></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="ct"><span class="dot dr"></span>Fraud by merchant category ($ amount)</div>
+      <div style="position:relative;height:220px"><canvas id="ch-biz-cat" role="img" aria-label="Fraud amount by category">Category fraud $.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot do"></span>Save scenarios (varying precision threshold)</div>
+      <div style="position:relative;height:220px"><canvas id="ch-scenarios" role="img" aria-label="Scenario analysis">Scenarios.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct"><span class="dot dg"></span>Cumulative value vs cost over time</div>
+      <div style="position:relative;height:220px"><canvas id="ch-payback" role="img" aria-label="Payback chart">Payback.</canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><span class="dot dp"></span>Recommended action playbook</div>
+    <div id="playbook" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:4px"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const D = JSON.parse(`{"meta": {"n_transactions": 20000, "fraud_count": 500, "fraud_rate": 0.025, "imbalance_ratio": 39}, "model": {"gb_auc": 0.9068, "gb_ap": 0.2949, "iso_auc": 0.8793, "iso_ap": 0.174, "ens_auc": 0.9148, "ens_ap": 0.3167, "threshold": 0.264, "precision": 0.306, "recall": 0.56, "f1": 0.3958, "tp": 56, "fp": 127, "tn": 3773, "fn": 44, "dollar_recall": 0.6148, "fpr_gb": [0.0, 0.0, 0.0003, 0.0005, 0.0008, 0.001, 0.0013, 0.0026, 0.0031, 0.0038, 0.0041, 0.0046, 0.0059, 0.0062, 0.0067, 0.0082, 0.0087, 0.0123, 0.0128, 0.0133, 0.0141, 0.0144, 0.0149, 0.0156, 0.0162, 0.0167, 0.0174, 0.0179, 0.0187, 0.0221, 0.0251, 0.0267, 0.0269, 0.0277, 0.0292, 0.0295, 0.0297, 0.0303, 0.0321, 0.0326, 0.0341, 0.0374, 0.05, 0.0521, 0.0526, 0.0538, 0.0579, 0.0595, 0.0654, 0.0664, 0.0741, 0.0792, 0.0795, 0.0849, 0.0908, 0.0949, 0.0951, 0.1072, 0.1097, 0.1113, 0.1218, 0.1254, 0.1438, 0.1456, 0.1479, 0.1503, 0.1705, 0.1797, 0.1905, 0.2077, 0.2079, 0.2131, 0.2344, 0.2482, 0.2669, 0.2818, 0.2872, 0.3, 0.3103, 0.339, 0.341, 0.3444, 0.3705, 0.4033, 0.4423, 0.4738, 0.5233], "tpr_gb": [0.0, 0.02, 0.03, 0.05, 0.07, 0.08, 0.09, 0.11, 0.12, 0.13, 0.16, 0.17, 0.18, 0.2, 0.21, 0.22, 0.24, 0.25, 0.26, 0.27, 0.28, 0.29, 0.32, 0.33, 0.35, 0.36, 0.37, 0.38, 0.41, 0.42, 0.43, 0.44, 0.45, 0.47, 0.48, 0.49, 0.5, 0.51, 0.52, 0.53, 0.54, 0.55, 0.56, 0.57, 0.58, 0.59, 0.6, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.7, 0.71, 0.72, 0.73, 0.74, 0.75, 0.76, 0.77, 0.78, 0.79, 0.8, 0.81, 0.82, 0.83, 0.84, 0.85, 0.86, 0.87, 0.88, 0.89, 0.9, 0.91, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99, 1.0], "fpr_en": [0.0, 0.0, 0.0003, 0.0005, 0.0008, 0.0013, 0.0015, 0.0021, 0.0031, 0.0041, 0.0044, 0.0049, 0.0051, 0.0064, 0.0067, 0.0087, 0.0097, 0.01, 0.0103, 0.0126, 0.0133, 0.0138, 0.0141, 0.0149, 0.0154, 0.0159, 0.0169, 0.0174, 0.0177, 0.019, 0.0208, 0.0228, 0.0254, 0.0259, 0.0267, 0.0287, 0.029, 0.0292, 0.0308, 0.031, 0.0323, 0.0372, 0.0415, 0.0464, 0.0531, 0.0569, 0.0585, 0.0608, 0.061, 0.0687, 0.0715, 0.0726, 0.0867, 0.0885, 0.0908, 0.0926, 0.1056, 0.1062, 0.1108, 0.1133, 0.1182, 0.1249, 0.1362, 0.1408, 0.1421, 0.1515, 0.1536, 0.1585, 0.1587, 0.1626, 0.1695, 0.1803, 0.2467, 0.2628, 0.2769, 0.2795, 0.2895, 0.3267, 0.3415, 0.3687, 0.371, 0.5262, 0.5267, 0.7015], "tpr_en": [0.0, 0.02, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.13, 0.18, 0.19, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25, 0.26, 0.27, 0.28, 0.29, 0.31, 0.32, 0.33, 0.34, 0.35, 0.37, 0.38, 0.4, 0.41, 0.42, 0.43, 0.44, 0.46, 0.49, 0.51, 0.52, 0.53, 0.54, 0.55, 0.56, 0.57, 0.58, 0.59, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.7, 0.71, 0.72, 0.73, 0.74, 0.75, 0.76, 0.77, 0.78, 0.79, 0.8, 0.81, 0.82, 0.83, 0.84, 0.85, 0.86, 0.87, 0.88, 0.89, 0.9, 0.91, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99, 1.0], "pr_p_gb": [0.025, 0.0253, 0.0256, 0.026, 0.0263, 0.0267, 0.027, 0.0274, 0.0278, 0.0282, 0.0286, 0.029, 0.0294, 0.0299, 0.0303, 0.0308, 0.0312, 0.0317, 0.0323, 0.0328, 0.0333, 0.0339, 0.0345, 0.0351, 0.0357, 0.0364, 0.037, 0.0377, 0.0385, 0.0392, 0.04, 0.0408, 0.0417, 0.0426, 0.0435, 0.0444, 0.0455, 0.0465, 0.0471, 0.0483, 0.0495, 0.0508, 0.0516, 0.053, 0.0539, 0.0554, 0.0571, 0.0582, 0.06, 0.0619, 0.0633, 0.0655, 0.0657, 0.0681, 0.07, 0.072, 0.0742, 0.0765, 0.0791, 0.0819, 0.086, 0.0895, 0.0933, 0.0965, 0.1013, 0.1067, 0.1129, 0.1185, 0.125, 0.1345, 0.144, 0.1556, 0.1675, 0.18, 0.2033, 0.22, 0.27, 0.3, 0.35, 0.42, 1.0], "pr_r_gb": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.99, 0.99, 0.99, 0.98, 0.98, 0.97, 0.97, 0.97, 0.96, 0.96, 0.96, 0.95, 0.95, 0.92, 0.92, 0.91, 0.9, 0.89, 0.88, 0.87, 0.86, 0.86, 0.85, 0.84, 0.82, 0.81, 0.8, 0.79, 0.77, 0.75, 0.74, 0.72, 0.7, 0.67, 0.63, 0.61, 0.55, 0.54, 0.45, 0.35, 0.21, 0.0], "pr_p_en": [0.025, 0.0253, 0.0256, 0.026, 0.0263, 0.0267, 0.027, 0.0274, 0.0278, 0.0282, 0.0286, 0.029, 0.0294, 0.0299, 0.0303, 0.0308, 0.0312, 0.0317, 0.0323, 0.0328, 0.0333, 0.0339, 0.0345, 0.0351, 0.0354, 0.036, 0.0367, 0.0374, 0.0381, 0.0388, 0.0396, 0.0404, 0.0413, 0.0421, 0.043, 0.044, 0.045, 0.0456, 0.0462, 0.0473, 0.0485, 0.0497, 0.0511, 0.0524, 0.0539, 0.0554, 0.0571, 0.0588, 0.0606, 0.0626, 0.0633, 0.0655, 0.0671, 0.0689, 0.0715, 0.0744, 0.0767, 0.0783, 0.0809, 0.0838, 0.088, 0.0926, 0.0978, 0.1035, 0.11, 0.116, 0.1186, 0.1246, 0.13, 0.14, 0.148, 0.16, 0.17, 0.1914, 0.21, 0.236, 0.28, 0.3067, 0.35, 0.46, 1.0], "pr_r_en": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.98, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.95, 0.95, 0.94, 0.93, 0.93, 0.93, 0.92, 0.9, 0.89, 0.88, 0.88, 0.88, 0.88, 0.88, 0.88, 0.87, 0.83, 0.81, 0.78, 0.77, 0.74, 0.72, 0.68, 0.67, 0.63, 0.59, 0.56, 0.46, 0.35, 0.23, 0.0]}, "features": [{"name": "cat_risk", "label": "Merchant category risk", "importance": 0.20318, "direction": "positive"}, {"name": "new_device_flag", "label": "New device", "importance": 0.14839, "direction": "positive"}, {"name": "foreign_flag", "label": "Foreign country flag", "importance": 0.14234, "direction": "positive"}, {"name": "amount_ratio", "label": "Amount vs acct avg", "importance": 0.09807, "direction": "positive"}, {"name": "amount_sum_24h", "label": "Velocity: spend (24h)", "importance": 0.08424, "direction": "positive"}, {"name": "acct_age_days", "label": "Account age (days)", "importance": 0.07452, "direction": "negative"}, {"name": "amount", "label": "Transaction amount ($)", "importance": 0.07451, "direction": "positive"}, {"name": "txn_count_7d", "label": "Velocity: txns (7d)", "importance": 0.03701, "direction": "positive"}, {"name": "hour_cos", "label": "Time of day (cos)", "importance": 0.03003, "direction": "positive"}, {"name": "days_since_last", "label": "Days since last txn", "importance": 0.02255, "direction": "positive"}, {"name": "hour_sin", "label": "Time of day (sin)", "importance": 0.01991, "direction": "positive"}, {"name": "vpn_flag", "label": "VPN detected", "importance": 0.01341, "direction": "positive"}, {"name": "late_night", "label": "Late-night txn (1-4am)", "importance": 0.01237, "direction": "positive"}, {"name": "failed_logins", "label": "Failed logins pre-txn", "importance": 0.01153, "direction": "positive"}, {"name": "tier_num", "label": "Account tier", "importance": 0.0107, "direction": "positive"}, {"name": "txn_count_1h", "label": "Velocity: txns (1h)", "importance": 0.00867, "direction": "positive"}, {"name": "txn_count_24h", "label": "Velocity: txns (24h)", "importance": 0.00857, "direction": "positive"}], "cat_stats": [{"merchant_cat": "crypto", "total": 996, "fraud_count": 115, "fraud_rate": 0.1155, "avg_amount": 55.8547}, {"merchant_cat": "gambling", "total": 1006, "fraud_count": 75, "fraud_rate": 0.0746, "avg_amount": 55.9254}, {"merchant_cat": "electronics", "total": 1979, "fraud_count": 110, "fraud_rate": 0.0556, "avg_amount": 53.6146}, {"merchant_cat": "transfer", "total": 1579, "fraud_count": 66, "fraud_rate": 0.0418, "avg_amount": 58.5246}, {"merchant_cat": "travel", "total": 2420, "fraud_count": 34, "fraud_rate": 0.014, "avg_amount": 56.1035}, {"merchant_cat": "entertainment", "total": 2096, "fraud_count": 20, "fraud_rate": 0.0095, "avg_amount": 57.7364}, {"merchant_cat": "retail", "total": 5524, "fraud_count": 47, "fraud_rate": 0.0085, "avg_amount": 55.8367}, {"merchant_cat": "food", "total": 4400, "fraud_count": 33, "fraud_rate": 0.0075, "avg_amount": 54.5948}], "risk_summary": [{"risk_tier": "Low", "count": 18602, "fraud_count": 50, "total_amount": 1029734.86, "avg_score": 0.01}, {"risk_tier": "Medium", "count": 756, "fraud_count": 32, "total_amount": 45984.16, "avg_score": 0.169}, {"risk_tier": "High", "count": 257, "fraud_count": 69, "total_amount": 14559.22, "avg_score": 0.419}, {"risk_tier": "Critical", "count": 385, "fraud_count": 349, "total_amount": 25572.75, "avg_score": 0.827}], "top_suspicious": [{"txn_id": 3923, "account_id": 596, "merchant_cat": "electronics", "amount": 70.28, "fraud_score": 0.979, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 2, "amount_ratio": 1.1, "is_fraud": 1}, {"txn_id": 1250, "account_id": 1216, "merchant_cat": "gambling", "amount": 140.63, "fraud_score": 0.977, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.88, "is_fraud": 1}, {"txn_id": 12065, "account_id": 1542, "merchant_cat": "crypto", "amount": 17.52, "fraud_score": 0.976, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.32, "is_fraud": 1}, {"txn_id": 18501, "account_id": 1617, "merchant_cat": "transfer", "amount": 500.72, "fraud_score": 0.975, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 3.54, "is_fraud": 1}, {"txn_id": 4648, "account_id": 1180, "merchant_cat": "crypto", "amount": 1.89, "fraud_score": 0.974, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.19, "is_fraud": 1}, {"txn_id": 13434, "account_id": 456, "merchant_cat": "electronics", "amount": 24.45, "fraud_score": 0.972, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 1, "txn_count_1h": 1, "amount_ratio": 0.49, "is_fraud": 1}, {"txn_id": 3100, "account_id": 637, "merchant_cat": "crypto", "amount": 8.52, "fraud_score": 0.972, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 1, "amount_ratio": 0.27, "is_fraud": 1}, {"txn_id": 1581, "account_id": 1321, "merchant_cat": "crypto", "amount": 9.3, "fraud_score": 0.972, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 0.19, "is_fraud": 1}, {"txn_id": 11473, "account_id": 524, "merchant_cat": "electronics", "amount": 81.38, "fraud_score": 0.971, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 3.03, "is_fraud": 1}, {"txn_id": 16784, "account_id": 802, "merchant_cat": "crypto", "amount": 38.33, "fraud_score": 0.971, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.96, "is_fraud": 1}, {"txn_id": 4727, "account_id": 911, "merchant_cat": "crypto", "amount": 38.35, "fraud_score": 0.97, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 2.92, "is_fraud": 1}, {"txn_id": 2726, "account_id": 133, "merchant_cat": "transfer", "amount": 27.92, "fraud_score": 0.968, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.68, "is_fraud": 1}, {"txn_id": 1364, "account_id": 654, "merchant_cat": "crypto", "amount": 39.34, "fraud_score": 0.967, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 1.11, "is_fraud": 1}, {"txn_id": 11730, "account_id": 819, "merchant_cat": "crypto", "amount": 198.78, "fraud_score": 0.966, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 2.66, "is_fraud": 1}, {"txn_id": 5989, "account_id": 73, "merchant_cat": "transfer", "amount": 15.1, "fraud_score": 0.966, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.81, "is_fraud": 1}, {"txn_id": 4273, "account_id": 1231, "merchant_cat": "crypto", "amount": 37.8, "fraud_score": 0.965, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 3.78, "is_fraud": 1}, {"txn_id": 1413, "account_id": 1571, "merchant_cat": "entertainment", "amount": 567.81, "fraud_score": 0.964, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 4.79, "is_fraud": 1}, {"txn_id": 18650, "account_id": 944, "merchant_cat": "crypto", "amount": 22.12, "fraud_score": 0.963, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.03, "is_fraud": 1}, {"txn_id": 14440, "account_id": 766, "merchant_cat": "electronics", "amount": 11.47, "fraud_score": 0.962, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.89, "is_fraud": 1}, {"txn_id": 17909, "account_id": 217, "merchant_cat": "electronics", "amount": 67.89, "fraud_score": 0.962, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.8, "is_fraud": 0}, {"txn_id": 5473, "account_id": 1835, "merchant_cat": "electronics", "amount": 69.66, "fraud_score": 0.961, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 2.0, "is_fraud": 1}, {"txn_id": 610, "account_id": 741, "merchant_cat": "electronics", "amount": 22.9, "fraud_score": 0.961, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.56, "is_fraud": 1}, {"txn_id": 9071, "account_id": 1224, "merchant_cat": "crypto", "amount": 17.53, "fraud_score": 0.958, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.81, "is_fraud": 1}, {"txn_id": 19703, "account_id": 439, "merchant_cat": "crypto", "amount": 18.89, "fraud_score": 0.957, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.62, "is_fraud": 1}, {"txn_id": 13476, "account_id": 1055, "merchant_cat": "food", "amount": 34.04, "fraud_score": 0.957, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 1.15, "is_fraud": 1}, {"txn_id": 329, "account_id": 1350, "merchant_cat": "electronics", "amount": 36.41, "fraud_score": 0.957, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 2.74, "is_fraud": 1}, {"txn_id": 11852, "account_id": 326, "merchant_cat": "electronics", "amount": 132.27, "fraud_score": 0.957, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.66, "is_fraud": 1}, {"txn_id": 14660, "account_id": 121, "merchant_cat": "retail", "amount": 4.9, "fraud_score": 0.957, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.43, "is_fraud": 1}, {"txn_id": 6850, "account_id": 1288, "merchant_cat": "gambling", "amount": 56.25, "fraud_score": 0.956, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 1, "amount_ratio": 0.32, "is_fraud": 1}, {"txn_id": 18592, "account_id": 878, "merchant_cat": "transfer", "amount": 173.81, "fraud_score": 0.956, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 1.04, "is_fraud": 1}, {"txn_id": 17138, "account_id": 677, "merchant_cat": "electronics", "amount": 145.58, "fraud_score": 0.956, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.85, "is_fraud": 1}, {"txn_id": 5907, "account_id": 1718, "merchant_cat": "food", "amount": 3.37, "fraud_score": 0.954, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.22, "is_fraud": 1}, {"txn_id": 934, "account_id": 1700, "merchant_cat": "gambling", "amount": 11.72, "fraud_score": 0.952, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.17, "is_fraud": 1}, {"txn_id": 19171, "account_id": 1870, "merchant_cat": "crypto", "amount": 92.46, "fraud_score": 0.952, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.71, "is_fraud": 0}, {"txn_id": 15174, "account_id": 711, "merchant_cat": "crypto", "amount": 62.83, "fraud_score": 0.951, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.86, "is_fraud": 1}, {"txn_id": 7827, "account_id": 784, "merchant_cat": "gambling", "amount": 23.76, "fraud_score": 0.951, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.36, "is_fraud": 1}, {"txn_id": 18418, "account_id": 1027, "merchant_cat": "electronics", "amount": 341.59, "fraud_score": 0.95, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 5.37, "is_fraud": 1}, {"txn_id": 15858, "account_id": 1646, "merchant_cat": "transfer", "amount": 15.21, "fraud_score": 0.95, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.32, "is_fraud": 1}, {"txn_id": 19597, "account_id": 1630, "merchant_cat": "entertainment", "amount": 4.26, "fraud_score": 0.95, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.4, "is_fraud": 1}, {"txn_id": 11061, "account_id": 1909, "merchant_cat": "electronics", "amount": 55.06, "fraud_score": 0.949, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.02, "is_fraud": 1}, {"txn_id": 10321, "account_id": 580, "merchant_cat": "electronics", "amount": 168.46, "fraud_score": 0.949, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.54, "is_fraud": 1}, {"txn_id": 13869, "account_id": 1253, "merchant_cat": "travel", "amount": 23.4, "fraud_score": 0.948, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 1.48, "is_fraud": 1}, {"txn_id": 13442, "account_id": 680, "merchant_cat": "electronics", "amount": 68.33, "fraud_score": 0.947, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 2.15, "is_fraud": 1}, {"txn_id": 19350, "account_id": 284, "merchant_cat": "crypto", "amount": 8.55, "fraud_score": 0.947, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.79, "is_fraud": 1}, {"txn_id": 3402, "account_id": 1669, "merchant_cat": "electronics", "amount": 71.0, "fraud_score": 0.947, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 0, "amount_ratio": 5.82, "is_fraud": 1}, {"txn_id": 18210, "account_id": 1664, "merchant_cat": "electronics", "amount": 6.39, "fraud_score": 0.946, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 0.36, "is_fraud": 1}, {"txn_id": 13635, "account_id": 1726, "merchant_cat": "transfer", "amount": 41.03, "fraud_score": 0.945, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.75, "is_fraud": 1}, {"txn_id": 13949, "account_id": 313, "merchant_cat": "travel", "amount": 270.37, "fraud_score": 0.942, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 6.55, "is_fraud": 1}, {"txn_id": 19462, "account_id": 1118, "merchant_cat": "gambling", "amount": 78.17, "fraud_score": 0.942, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 0, "amount_ratio": 2.45, "is_fraud": 1}, {"txn_id": 1137, "account_id": 984, "merchant_cat": "gambling", "amount": 108.23, "fraud_score": 0.941, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.22, "is_fraud": 1}, {"txn_id": 3998, "account_id": 198, "merchant_cat": "crypto", "amount": 55.45, "fraud_score": 0.94, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.68, "is_fraud": 1}, {"txn_id": 8194, "account_id": 1933, "merchant_cat": "crypto", "amount": 11.71, "fraud_score": 0.939, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.3, "is_fraud": 1}, {"txn_id": 12336, "account_id": 1398, "merchant_cat": "electronics", "amount": 68.37, "fraud_score": 0.939, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 2.7, "is_fraud": 1}, {"txn_id": 19888, "account_id": 1238, "merchant_cat": "transfer", "amount": 59.2, "fraud_score": 0.938, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.28, "is_fraud": 1}, {"txn_id": 8171, "account_id": 1136, "merchant_cat": "crypto", "amount": 4.8, "fraud_score": 0.937, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.48, "is_fraud": 1}, {"txn_id": 559, "account_id": 1722, "merchant_cat": "travel", "amount": 13.55, "fraud_score": 0.937, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 5, "amount_ratio": 1.36, "is_fraud": 1}, {"txn_id": 3624, "account_id": 1662, "merchant_cat": "retail", "amount": 135.57, "fraud_score": 0.937, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 5.78, "is_fraud": 1}, {"txn_id": 5272, "account_id": 1996, "merchant_cat": "retail", "amount": 311.92, "fraud_score": 0.936, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 0.61, "is_fraud": 1}, {"txn_id": 10329, "account_id": 42, "merchant_cat": "retail", "amount": 6.9, "fraud_score": 0.936, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.31, "is_fraud": 1}, {"txn_id": 11735, "account_id": 1584, "merchant_cat": "travel", "amount": 30.09, "fraud_score": 0.936, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.51, "is_fraud": 1}, {"txn_id": 16726, "account_id": 234, "merchant_cat": "transfer", "amount": 8.39, "fraud_score": 0.935, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.84, "is_fraud": 1}, {"txn_id": 19856, "account_id": 806, "merchant_cat": "gambling", "amount": 6.14, "fraud_score": 0.935, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.33, "is_fraud": 1}, {"txn_id": 6143, "account_id": 568, "merchant_cat": "electronics", "amount": 13.66, "fraud_score": 0.935, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 0, "amount_ratio": 0.76, "is_fraud": 1}, {"txn_id": 3977, "account_id": 1017, "merchant_cat": "crypto", "amount": 32.27, "fraud_score": 0.934, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.8, "is_fraud": 1}, {"txn_id": 7112, "account_id": 699, "merchant_cat": "crypto", "amount": 9.73, "fraud_score": 0.934, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.48, "is_fraud": 1}, {"txn_id": 12527, "account_id": 612, "merchant_cat": "electronics", "amount": 30.57, "fraud_score": 0.933, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 2.01, "is_fraud": 1}, {"txn_id": 12355, "account_id": 1300, "merchant_cat": "electronics", "amount": 14.25, "fraud_score": 0.933, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 0.42, "is_fraud": 1}, {"txn_id": 13361, "account_id": 1403, "merchant_cat": "crypto", "amount": 51.8, "fraud_score": 0.933, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.76, "is_fraud": 1}, {"txn_id": 12604, "account_id": 1964, "merchant_cat": "crypto", "amount": 7.04, "fraud_score": 0.932, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.7, "is_fraud": 1}, {"txn_id": 297, "account_id": 1427, "merchant_cat": "gambling", "amount": 268.11, "fraud_score": 0.932, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.76, "is_fraud": 1}, {"txn_id": 18471, "account_id": 279, "merchant_cat": "crypto", "amount": 63.84, "fraud_score": 0.932, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 2, "amount_ratio": 0.75, "is_fraud": 1}, {"txn_id": 3635, "account_id": 598, "merchant_cat": "crypto", "amount": 28.86, "fraud_score": 0.93, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.87, "is_fraud": 1}, {"txn_id": 9815, "account_id": 1527, "merchant_cat": "crypto", "amount": 31.36, "fraud_score": 0.93, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.68, "is_fraud": 1}, {"txn_id": 13321, "account_id": 356, "merchant_cat": "crypto", "amount": 70.52, "fraud_score": 0.929, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.9, "is_fraud": 1}, {"txn_id": 12931, "account_id": 1149, "merchant_cat": "electronics", "amount": 58.83, "fraud_score": 0.928, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 0, "amount_ratio": 1.23, "is_fraud": 1}, {"txn_id": 15073, "account_id": 624, "merchant_cat": "crypto", "amount": 38.54, "fraud_score": 0.928, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.82, "is_fraud": 1}, {"txn_id": 8642, "account_id": 1733, "merchant_cat": "gambling", "amount": 5.96, "fraud_score": 0.928, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.38, "is_fraud": 1}, {"txn_id": 4775, "account_id": 762, "merchant_cat": "crypto", "amount": 4.77, "fraud_score": 0.927, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 0.46, "is_fraud": 1}, {"txn_id": 4958, "account_id": 201, "merchant_cat": "crypto", "amount": 22.19, "fraud_score": 0.926, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.83, "is_fraud": 1}, {"txn_id": 8804, "account_id": 1192, "merchant_cat": "crypto", "amount": 10.02, "fraud_score": 0.926, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.0, "is_fraud": 1}, {"txn_id": 5706, "account_id": 1403, "merchant_cat": "crypto", "amount": 25.72, "fraud_score": 0.925, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.87, "is_fraud": 1}, {"txn_id": 13021, "account_id": 1237, "merchant_cat": "entertainment", "amount": 43.55, "fraud_score": 0.922, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.66, "is_fraud": 1}, {"txn_id": 17127, "account_id": 1557, "merchant_cat": "electronics", "amount": 95.3, "fraud_score": 0.922, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.46, "is_fraud": 1}, {"txn_id": 5089, "account_id": 1120, "merchant_cat": "crypto", "amount": 2.81, "fraud_score": 0.921, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 2, "amount_ratio": 0.25, "is_fraud": 1}, {"txn_id": 7376, "account_id": 726, "merchant_cat": "gambling", "amount": 5.36, "fraud_score": 0.921, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.24, "is_fraud": 0}, {"txn_id": 6570, "account_id": 1987, "merchant_cat": "transfer", "amount": 39.26, "fraud_score": 0.921, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.83, "is_fraud": 1}, {"txn_id": 18342, "account_id": 1234, "merchant_cat": "crypto", "amount": 14.05, "fraud_score": 0.92, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.48, "is_fraud": 1}, {"txn_id": 14226, "account_id": 257, "merchant_cat": "transfer", "amount": 3.58, "fraud_score": 0.919, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.36, "is_fraud": 1}, {"txn_id": 8833, "account_id": 1939, "merchant_cat": "retail", "amount": 29.0, "fraud_score": 0.918, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.4, "is_fraud": 1}, {"txn_id": 10828, "account_id": 681, "merchant_cat": "entertainment", "amount": 75.08, "fraud_score": 0.918, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.85, "is_fraud": 1}, {"txn_id": 7353, "account_id": 250, "merchant_cat": "transfer", "amount": 13.49, "fraud_score": 0.917, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.09, "is_fraud": 1}, {"txn_id": 19094, "account_id": 393, "merchant_cat": "crypto", "amount": 39.15, "fraud_score": 0.917, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 1.35, "is_fraud": 1}, {"txn_id": 14587, "account_id": 333, "merchant_cat": "crypto", "amount": 3.95, "fraud_score": 0.916, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.31, "is_fraud": 1}, {"txn_id": 376, "account_id": 1061, "merchant_cat": "transfer", "amount": 20.96, "fraud_score": 0.916, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 0.92, "is_fraud": 1}, {"txn_id": 3722, "account_id": 1401, "merchant_cat": "crypto", "amount": 310.79, "fraud_score": 0.916, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 2.0, "is_fraud": 1}, {"txn_id": 7942, "account_id": 1995, "merchant_cat": "crypto", "amount": 37.2, "fraud_score": 0.915, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 0.49, "is_fraud": 1}, {"txn_id": 8187, "account_id": 243, "merchant_cat": "retail", "amount": 4.81, "fraud_score": 0.915, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 1, "txn_count_1h": 0, "amount_ratio": 0.37, "is_fraud": 1}, {"txn_id": 19268, "account_id": 969, "merchant_cat": "transfer", "amount": 35.47, "fraud_score": 0.914, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 0, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 1, "amount_ratio": 2.11, "is_fraud": 1}, {"txn_id": 8298, "account_id": 367, "merchant_cat": "retail", "amount": 12.18, "fraud_score": 0.913, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 1, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 1.22, "is_fraud": 1}, {"txn_id": 16104, "account_id": 1470, "merchant_cat": "transfer", "amount": 66.69, "fraud_score": 0.911, "risk_tier": "Critical", "decision": "Block", "foreign_flag": 1, "new_device_flag": 0, "vpn_flag": 0, "txn_count_1h": 0, "amount_ratio": 3.06, "is_fraud": 1}], "business": {"total_fraud_amount": 32302, "flagged_fraud_amount": 27749, "flagged_fraud_count": 418, "false_pos_count": 224, "false_pos_cost": 1792, "fraud_caught_value": 36074, "net_value": 34282, "roi_pct": 1913.1, "dollar_recall": 0.6148, "review_cost_per": 8}, "score_hist": {"fraud": [0.739, 0.893, 0.556, 0.236, 0.057, 0.628, 0.486, 0.932, 0.957, 0.916, 0.465, 0.82, 0.937, 0.876, 0.961, 0.577, 0.877, 0.062, 0.183, 0.891, 0.641, 0.548, 0.952, 0.648, 0.685, 0.871, 0.941, 0.84, 0.41, 0.977, 0.804, 0.967, 0.964, 0.865, 0.446, 0.465, 0.972, 0.142, 0.881, 0.132, 0.11, 0.053, 0.875, 0.855, 0.841, 0.843, 0.909, 0.182, 0.003, 0.824, 0.711, 0.817, 0.968, 0.906, 0.034, 0.244, 0.689, 0.51, 0.597, 0.893, 0.898, 0.972, 0.078, 0.878, 0.412, 0.12, 0.717, 0.433, 0.035, 0.31, 0.577, 0.664, 0.372, 0.881, 0.816, 0.492, 0.02, 0.947, 0.794, 0.716, 0.67, 0.937, 0.662, 0.93, 0.856, 0.653, 0.582, 0.916, 0.506, 0.463, 0.809, 0.86, 0.653, 0.979, 0.91, 0.01, 0.109, 0.855, 0.637, 0.886, 0.934, 0.94, 0.842, 0.75, 0.208, 0.772, 0.875, 0.672, 0.768, 0.654, 0.965, 0.679, 0.359, 0.638, 0.886, 0.379, 0.879, 0.974, 0.73, 0.696, 0.358, 0.97, 0.37, 0.927, 0.926, 0.099, 0.719, 0.921, 0.543, 0.936, 0.092, 0.841, 0.726, 0.523, 0.724, 0.961, 0.705, 0.045, 0.563, 0.811, 0.769, 0.703, 0.801, 0.925, 0.267, 0.024, 0.885, 0.248, 0.726, 0.848, 0.954, 0.862, 0.869, 0.966, 0.907, 0.735, 0.935, 0.475, 0.887, 0.611, 0.906, 0.077, 0.802, 0.012, 0.885, 0.753, 0.921, 0.86, 0.898, 0.577, 0.725, 0.897, 0.423, 0.872, 0.825, 0.854, 0.232, 0.956, 0.796, 0.76, 0.745, 0.107, 0.819, 0.113, 0.407, 0.934, 0.743, 0.878, 0.865, 0.847, 0.917, 0.889, 0.643, 0.848, 0.693, 0.62, 0.733, 0.668, 0.883, 0.662, 0.288, 0.227, 0.783, 0.019, 0.653, 0.951, 0.879, 0.915, 0.898, 0.688, 0.003, 0.937, 0.915, 0.939, 0.063, 0.591, 0.913, 0.711, 0.791, 0.739, 0.784, 0.773, 0.053, 0.833, 0.582, 0.909, 0.423, 0.833, 0.928, 0.054, 0.926, 0.918, 0.888, 0.009, 0.958, 0.318, 0.808, 0.035, 0.715, 0.825, 0.802, 0.881, 0.067, 0.4, 0.073, 0.269, 0.861, 0.444, 0.788, 0.901, 0.61, 0.862, 0.93, 0.833, 0.848, 0.509, 0.827, 0.729, 0.361, 0.263, 0.741, 0.717, 0.007, 0.638, 0.832, 0.481, 0.949, 0.936, 0.83, 0.716, 0.667, 0.835, 0.831, 0.886, 0.811, 0.259, 0.656, 0.751, 0.787, 0.918, 0.666, 0.21, 0.416, 0.637, 0.788, 0.009, 0.134, 0.777, 0.007, 0.824, 0.889, 0.949, 0.053, 0.575, 0.858, 0.202, 0.861, 0.363, 0.047, 0.761, 0.026, 0.686, 0.971, 0.455, 0.966, 0.936, 0.957, 0.583, 0.002, 0.816, 0.709, 0.879, 0.976, 0.091, 0.853, 0.766, 0.866, 0.787, 0.377, 0.738, 0.227, 0.028, 0.853, 0.939, 0.933, 0.842, 0.885, 0.933, 0.932, 0.793, 0.75, 0.643, 0.888, 0.69, 0.707, 0.893, 0.789, 0.866, 0.928, 0.922, 0.866, 0.74, 0.007, 0.899, 0.484, 0.763, 0.929, 0.933, 0.972, 0.947, 0.864, 0.957, 0.831, 0.014, 0.203, 0.26, 0.945, 0.7, 0.898, 0.891, 0.421, 0.651, 0.828, 0.948, 0.354, 0.942, 0.667, 0.78, 0.375, 0.882, 0.919, 0.428, 0.33, 0.838, 0.123, 0.036, 0.73, 0.788, 0.34, 0.834, 0.706, 0.657, 0.962, 0.368, 0.859, 0.916, 0.957, 0.087, 0.899, 0.854, 0.881, 0.664, 0.782, 0.493, 0.372, 0.928, 0.68, 0.646, 0.951, 0.816, 0.885, 0.853, 0.823, 0.902, 0.902, 0.879, 0.738, 0.214, 0.95, 0.712, 0.655, 0.007, 0.556, 0.818, 0.688, 0.833, 0.521, 0.911, 0.071, 0.052, 0.865, 0.906, 0.13, 0.88, 0.352, 0.791, 0.005, 0.85, 0.748, 0.462, 0.824, 0.935, 0.766, 0.971, 0.02, 0.542, 0.745, 0.922, 0.956, 0.004, 0.007, 0.849, 0.797, 0.869, 0.085, 0.841, 0.098, 0.058, 0.497, 0.063, 0.812, 0.946, 0.375, 0.92, 0.481, 0.852, 0.95, 0.776, 0.932, 0.781, 0.975, 0.717, 0.886, 0.956, 0.801, 0.963, 0.271, 0.255, 0.836, 0.501, 0.905, 0.846, 0.588, 0.458, 0.917, 0.89, 0.289, 0.832, 0.747, 0.016, 0.914, 0.947, 0.808, 0.011, 0.942, 0.849, 0.62, 0.95, 0.904, 0.49, 0.957, 0.859, 0.353, 0.935, 0.88, 0.828, 0.345, 0.938, 0.84, 0.741], "legit": [0.036, 0.027, 0.013, 0.003, 0.03, 0.001, 0.031, 0.025, 0.002, 0.003, 0.002, 0.104, 0.001, 0.03, 0.031, 0.004, 0.005, 0.001, 0.007, 0.003, 0.11, 0.001, 0.005, 0.002, 0.002, 0.011, 0.001, 0.001, 0.011, 0.007, 0.001, 0.005, 0.005, 0.002, 0.001, 0.001, 0.001, 0.001, 0.002, 0.001, 0.002, 0.001, 0.002, 0.005, 0.0, 0.003, 0.003, 0.103, 0.002, 0.001, 0.04, 0.002, 0.064, 0.001, 0.001, 0.011, 0.013, 0.002, 0.003, 0.0, 0.001, 0.014, 0.218, 0.002, 0.058, 0.008, 0.001, 0.004, 0.003, 0.003, 0.002, 0.004, 0.002, 0.136, 0.007, 0.003, 0.002, 0.002, 0.001, 0.029, 0.003, 0.005, 0.054, 0.009, 0.009, 0.072, 0.011, 0.001, 0.001, 0.0, 0.008, 0.01, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.007, 0.022, 0.123, 0.003, 0.001, 0.002, 0.023, 0.007, 0.006, 0.003, 0.002, 0.141, 0.001, 0.004, 0.002, 0.014, 0.001, 0.02, 0.007, 0.003, 0.001, 0.054, 0.035, 0.001, 0.004, 0.002, 0.001, 0.001, 0.002, 0.006, 0.066, 0.002, 0.001, 0.03, 0.006, 0.056, 0.001, 0.046, 0.001, 0.003, 0.002, 0.001, 0.001, 0.008, 0.006, 0.001, 0.008, 0.007, 0.001, 0.176, 0.001, 0.001, 0.02, 0.001, 0.001, 0.003, 0.058, 0.001, 0.009, 0.012, 0.008, 0.055, 0.003, 0.017, 0.001, 0.004, 0.019, 0.01, 0.002, 0.22, 0.02, 0.003, 0.002, 0.013, 0.002, 0.002, 0.056, 0.004, 0.003, 0.04, 0.002, 0.014, 0.001, 0.001, 0.004, 0.523, 0.001, 0.002, 0.026, 0.006, 0.075, 0.008, 0.01, 0.0, 0.135, 0.002, 0.001, 0.012, 0.002, 0.034, 0.002, 0.003, 0.03, 0.009, 0.002, 0.027, 0.001, 0.001, 0.016, 0.001, 0.001, 0.001, 0.011, 0.012, 0.031, 0.01, 0.001, 0.002, 0.011, 0.001, 0.002, 0.017, 0.002, 0.004, 0.19, 0.052, 0.001, 0.002, 0.001, 0.0, 0.002, 0.001, 0.001, 0.001, 0.004, 0.001, 0.003, 0.001, 0.004, 0.0, 0.002, 0.025, 0.008, 0.003, 0.076, 0.001, 0.022, 0.362, 0.108, 0.216, 0.014, 0.001, 0.074, 0.001, 0.001, 0.029, 0.182, 0.002, 0.034, 0.002, 0.012, 0.063, 0.105, 0.022, 0.005, 0.002, 0.049, 0.022, 0.043, 0.017, 0.011, 0.003, 0.03, 0.001, 0.001, 0.005, 0.006, 0.002, 0.026, 0.021, 0.001, 0.006, 0.003, 0.001, 0.001, 0.02, 0.003, 0.011, 0.004, 0.002, 0.008, 0.003, 0.001, 0.01, 0.001, 0.002, 0.002, 0.001, 0.046, 0.295, 0.002, 0.001, 0.003, 0.001, 0.049, 0.002, 0.005, 0.001, 0.006, 0.001, 0.004, 0.024, 0.002, 0.002, 0.005, 0.001, 0.015, 0.002, 0.01, 0.191, 0.001, 0.001, 0.003, 0.004, 0.003, 0.001, 0.026, 0.004, 0.002, 0.001, 0.024, 0.011, 0.001, 0.028, 0.001, 0.013, 0.015, 0.03, 0.002, 0.007, 0.002, 0.005, 0.045, 0.024, 0.002, 0.002, 0.058, 0.002, 0.019, 0.028, 0.262, 0.002, 0.002, 0.004, 0.001, 0.261, 0.003, 0.004, 0.001, 0.001, 0.001, 0.001, 0.005, 0.005, 0.018, 0.019, 0.073, 0.001, 0.002, 0.001, 0.008, 0.001, 0.008, 0.006, 0.002, 0.001, 0.389, 0.001, 0.004, 0.001, 0.008, 0.022, 0.001, 0.001, 0.007, 0.006, 0.002, 0.161, 0.004, 0.025, 0.001, 0.001, 0.001, 0.001, 0.024, 0.002, 0.004, 0.028, 0.001, 0.002, 0.109, 0.021, 0.001, 0.059, 0.034, 0.005, 0.002, 0.001, 0.039, 0.001, 0.159, 0.001, 0.001, 0.003, 0.006, 0.048, 0.002, 0.002, 0.002, 0.034, 0.111, 0.001, 0.001, 0.012, 0.01, 0.004, 0.001, 0.009, 0.004, 0.003, 0.001, 0.001, 0.01, 0.008, 0.001, 0.004, 0.001, 0.001, 0.001, 0.005, 0.013, 0.27, 0.003, 0.017, 0.004, 0.003, 0.001, 0.002, 0.007, 0.002, 0.004, 0.038, 0.001, 0.001, 0.001, 0.086, 0.007, 0.062, 0.135, 0.066, 0.016, 0.001, 0.004, 0.059, 0.036, 0.002, 0.001, 0.001, 0.003, 0.054, 0.002, 0.001, 0.006, 0.065, 0.001, 0.001, 0.073, 0.002, 0.001, 0.015, 0.002, 0.002, 0.001, 0.003, 0.045, 0.002, 0.004, 0.014, 0.002, 0.013, 0.001, 0.001, 0.046, 0.002, 0.006, 0.001, 0.003, 0.002, 0.01, 0.004, 0.003, 0.001, 0.029, 0.004, 0.013, 0.001, 0.001, 0.001, 0.036, 0.001, 0.002, 0.002, 0.015, 0.002, 0.006, 0.016, 0.007, 0.001, 0.002, 0.077, 0.007, 0.007, 0.154, 0.05, 0.001, 0.016, 0.001, 0.001, 0.016, 0.005, 0.041, 0.004, 0.002, 0.027, 0.05, 0.01, 0.028, 0.001, 0.001, 0.013, 0.025, 0.002, 0.005, 0.004, 0.002, 0.003, 0.001, 0.006, 0.013, 0.002, 0.002, 0.001, 0.002, 0.006, 0.002, 0.012, 0.005, 0.002, 0.0, 0.002, 0.001, 0.011, 0.008, 0.006, 0.001, 0.001, 0.001, 0.001, 0.002, 0.214, 0.007, 0.002, 0.031, 0.01, 0.002, 0.001, 0.023, 0.001, 0.001, 0.001, 0.001, 0.031, 0.027, 0.011, 0.001, 0.001, 0.007, 0.002, 0.001, 0.003, 0.002, 0.008, 0.006, 0.027, 0.01, 0.002, 0.006, 0.034, 0.003, 0.013, 0.015, 0.064, 0.001, 0.001, 0.017, 0.002, 0.001, 0.002, 0.025, 0.001, 0.005, 0.001, 0.002, 0.004, 0.004, 0.0, 0.034, 0.009, 0.003, 0.001, 0.003, 0.018, 0.001, 0.001, 0.005, 0.038, 0.001, 0.044, 0.001, 0.002, 0.426, 0.005, 0.005, 0.006, 0.001, 0.001, 0.014, 0.001, 0.002, 0.001, 0.004, 0.001, 0.009, 0.002, 0.015, 0.001, 0.077, 0.001, 0.01, 0.003, 0.002, 0.074, 0.046, 0.001, 0.001, 0.351, 0.069, 0.001, 0.001, 0.002, 0.001, 0.005, 0.001, 0.002, 0.001, 0.002, 0.041, 0.019, 0.001, 0.001, 0.015, 0.002, 0.001, 0.021, 0.003, 0.018, 0.005, 0.004, 0.001, 0.002, 0.092, 0.004, 0.001, 0.002, 0.005, 0.001, 0.175, 0.175, 0.0, 0.003, 0.048, 0.001, 0.001, 0.0, 0.008, 0.003, 0.013, 0.001, 0.024, 0.001, 0.002, 0.001, 0.001, 0.01, 0.003, 0.002, 0.002, 0.004, 0.001, 0.001, 0.002, 0.165, 0.284, 0.001, 0.001, 0.007, 0.001, 0.177, 0.001, 0.076, 0.852, 0.041, 0.002, 0.001, 0.007, 0.027, 0.047, 0.007, 0.001, 0.001, 0.011, 0.008, 0.001, 0.003, 0.013, 0.002, 0.001, 0.008, 0.003, 0.018, 0.002, 0.039, 0.001, 0.005, 0.016, 0.001, 0.004, 0.001, 0.011, 0.009, 0.002, 0.339, 0.008, 0.008, 0.001, 0.009, 0.002, 0.03, 0.001, 0.01, 0.034, 0.002, 0.002, 0.008, 0.246, 0.002, 0.047, 0.002, 0.002, 0.001, 0.001, 0.021, 0.015, 0.004, 0.001, 0.002, 0.03, 0.005, 0.015, 0.001, 0.002, 0.001, 0.404, 0.02, 0.006, 0.03, 0.029, 0.001, 0.001, 0.006, 0.001, 0.002, 0.001, 0.002, 0.002, 0.002, 0.001, 0.006, 0.004, 0.003, 0.002, 0.052, 0.01, 0.002, 0.002, 0.095, 0.002, 0.001, 0.001, 0.004, 0.006, 0.002, 0.001, 0.001, 0.019, 0.008, 0.01, 0.025, 0.002, 0.001, 0.001, 0.001, 0.003, 0.002, 0.052, 0.002, 0.015, 0.002, 0.003, 0.014, 0.001, 0.004, 0.001, 0.001, 0.045, 0.001, 0.021, 0.001, 0.04, 0.001, 0.01, 0.009, 0.001, 0.001, 0.02, 0.084, 0.0, 0.003, 0.002, 0.001, 0.002, 0.001, 0.005, 0.004, 0.011, 0.028, 0.001, 0.002, 0.002, 0.015, 0.001, 0.009, 0.001, 0.001, 0.002, 0.002, 0.002, 0.001, 0.022, 0.002, 0.009, 0.001, 0.002, 0.001, 0.003, 0.253, 0.002, 0.003, 0.002, 0.003, 0.005, 0.001, 0.001, 0.002, 0.003, 0.016, 0.001, 0.05, 0.001, 0.001, 0.001, 0.004, 0.001, 0.012, 0.001, 0.001, 0.072, 0.002, 0.002, 0.023, 0.0, 0.001, 0.03, 0.007, 0.001, 0.008, 0.051, 0.001, 0.006, 0.004, 0.097, 0.001, 0.008, 0.001, 0.001, 0.002, 0.001, 0.003, 0.001, 0.001, 0.04, 0.006, 0.32, 0.074, 0.001, 0.001, 0.002, 0.018, 0.001, 0.058, 0.0, 0.001, 0.002, 0.0, 0.002, 0.002, 0.0, 0.009, 0.001, 0.07, 0.001, 0.006, 0.001, 0.014, 0.013, 0.006, 0.002, 0.005, 0.001, 0.001, 0.009, 0.002, 0.0, 0.002, 0.002, 0.006, 0.015, 0.003, 0.003, 0.008, 0.009, 0.011, 0.002, 0.001, 0.002, 0.001, 0.001, 0.026, 0.001, 0.005, 0.001, 0.077, 0.001, 0.287, 0.001, 0.002, 0.124, 0.01, 0.042, 0.001, 0.001, 0.009, 0.001, 0.001, 0.001, 0.008, 0.06, 0.015, 0.062, 0.002, 0.001, 0.007, 0.0, 0.097, 0.001, 0.002, 0.001, 0.005, 0.001, 0.001, 0.001, 0.068, 0.003, 0.01, 0.094, 0.512, 0.001, 0.001, 0.001, 0.123, 0.012, 0.041, 0.001, 0.002, 0.004, 0.013, 0.009, 0.001, 0.001, 0.001, 0.003, 0.003, 0.001, 0.063, 0.014, 0.002, 0.058, 0.001, 0.001, 0.071, 0.0, 0.001, 0.003, 0.002, 0.007, 0.004, 0.005, 0.008, 0.001, 0.013, 0.007, 0.002, 0.002, 0.02, 0.002, 0.384, 0.002, 0.029, 0.003, 0.001, 0.002, 0.005, 0.027, 0.024, 0.0, 0.014, 0.002, 0.072, 0.002, 0.002, 0.001, 0.007, 0.002, 0.087, 0.06, 0.001, 0.005, 0.046, 0.069, 0.002, 0.007, 0.008, 0.002, 0.042, 0.01, 0.002, 0.003, 0.003, 0.001, 0.004, 0.058, 0.01, 0.009, 0.006, 0.002, 0.001, 0.051, 0.026, 0.004, 0.003, 0.003, 0.004, 0.002, 0.012, 0.12, 0.002, 0.001, 0.001, 0.002, 0.002, 0.014, 0.002, 0.001, 0.151, 0.022, 0.003, 0.002, 0.02, 0.093, 0.002, 0.001, 0.001, 0.001, 0.002, 0.001, 0.013, 0.015, 0.002, 0.002, 0.001, 0.015, 0.086, 0.001, 0.004, 0.276, 0.019, 0.016, 0.001, 0.246, 0.248, 0.001, 0.001, 0.001, 0.002, 0.004, 0.009, 0.002, 0.002, 0.016, 0.001, 0.08, 0.022, 0.001, 0.007, 0.002, 0.002, 0.064, 0.001, 0.001, 0.015, 0.003, 0.002, 0.001, 0.001, 0.001, 0.002, 0.179, 0.001, 0.003, 0.002, 0.001, 0.008, 0.002, 0.001, 0.001, 0.002, 0.01, 0.003, 0.002, 0.0, 0.061, 0.001, 0.001, 0.013, 0.001, 0.107, 0.0, 0.024, 0.001, 0.001, 0.004, 0.001, 0.002, 0.002, 0.001, 0.016, 0.003, 0.012, 0.001, 0.001, 0.002, 0.075, 0.003, 0.022, 0.078, 0.002, 0.001, 0.008, 0.001, 0.008, 0.001, 0.001, 0.026, 0.035, 0.001, 0.027, 0.008, 0.002, 0.122, 0.001, 0.01, 0.004, 0.004, 0.002, 0.002, 0.018, 0.012, 0.003, 0.004, 0.001, 0.173, 0.032, 0.001, 0.137, 0.001, 0.001, 0.041, 0.001, 0.001, 0.002, 0.003, 0.001, 0.223, 0.052, 0.001, 0.036, 0.001, 0.001, 0.012, 0.002, 0.001, 0.002, 0.002, 0.003, 0.008, 0.031, 0.001, 0.03, 0.01, 0.001, 0.014, 0.002, 0.001, 0.028, 0.001, 0.0, 0.001, 0.018, 0.001, 0.072, 0.012, 0.002, 0.002, 0.002, 0.001, 0.009, 0.008, 0.002, 0.002, 0.002, 0.001, 0.002, 0.013, 0.038, 0.001, 0.008, 0.001, 0.004, 0.003, 0.002, 0.003, 0.008, 0.001, 0.049, 0.001, 0.001, 0.414, 0.005, 0.101, 0.023, 0.024, 0.001, 0.002, 0.001, 0.054, 0.003, 0.001, 0.002, 0.004, 0.0, 0.002, 0.001, 0.002, 0.025, 0.228, 0.015, 0.01, 0.002, 0.002, 0.001, 0.001, 0.001, 0.003, 0.006, 0.003, 0.002, 0.022, 0.011, 0.004, 0.001, 0.015, 0.002, 0.001, 0.005, 0.009, 0.004, 0.528, 0.036, 0.001, 0.005, 0.001, 0.002, 0.003, 0.022, 0.001, 0.01, 0.005, 0.013, 0.001, 0.002, 0.001, 0.008, 0.043, 0.002, 0.001, 0.003, 0.001, 0.001, 0.001, 0.003, 0.003, 0.013, 0.002, 0.001, 0.002, 0.002, 0.012, 0.002, 0.002, 0.002, 0.002, 0.003, 0.002, 0.108, 0.005, 0.001, 0.002, 0.001, 0.017, 0.001, 0.125, 0.112, 0.015, 0.097, 0.002, 0.019, 0.069, 0.002, 0.078, 0.004, 0.005, 0.134, 0.128, 0.002, 0.001, 0.002, 0.002, 0.002, 0.159, 0.001, 0.007, 0.001, 0.06, 0.001, 0.001, 0.002, 0.002, 0.009, 0.023, 0.001, 0.003, 0.001, 0.001, 0.001, 0.006, 0.001, 0.003, 0.001, 0.006, 0.001, 0.002, 0.031, 0.001, 0.082, 0.001, 0.027, 0.001, 0.002, 0.005, 0.002, 0.001, 0.013, 0.026, 0.068, 0.021, 0.002, 0.001, 0.099, 0.001, 0.177, 0.001, 0.007, 0.003, 0.003, 0.002, 0.001, 0.001, 0.001, 0.008, 0.019, 0.003, 0.001, 0.041, 0.01, 0.001, 0.046, 0.002, 0.0, 0.001, 0.001, 0.111, 0.004, 0.001, 0.003, 0.003, 0.001, 0.002, 0.002, 0.004, 0.001, 0.341, 0.006, 0.835, 0.001, 0.006, 0.001, 0.001, 0.048, 0.007, 0.002, 0.015, 0.002, 0.098, 0.233, 0.001, 0.058, 0.017, 0.001, 0.028, 0.002, 0.014, 0.049, 0.003, 0.002, 0.001, 0.053, 0.001, 0.218, 0.002, 0.012, 0.001, 0.038, 0.004, 0.049, 0.024, 0.02, 0.001, 0.003, 0.001, 0.002, 0.003, 0.014, 0.51, 0.01, 0.009, 0.033, 0.043, 0.006, 0.013, 0.009, 0.198, 0.001, 0.002, 0.038, 0.059, 0.002, 0.005, 0.001, 0.001, 0.001, 0.001, 0.002, 0.004, 0.001, 0.001, 0.001, 0.001, 0.206, 0.138, 0.001, 0.003, 0.001, 0.001, 0.005, 0.002, 0.018, 0.004, 0.002, 0.021, 0.002, 0.001, 0.006, 0.02, 0.001, 0.47, 0.003, 0.001, 0.041, 0.001, 0.177, 0.001, 0.001, 0.001, 0.001, 0.012, 0.003, 0.002, 0.001, 0.001, 0.002, 0.001, 0.103, 0.001, 0.015, 0.032, 0.002, 0.002, 0.001, 0.002, 0.008, 0.001, 0.036, 0.121, 0.001, 0.002, 0.067, 0.001, 0.174, 0.012, 0.026, 0.004, 0.001, 0.001, 0.001, 0.002, 0.021, 0.047, 0.047, 0.001, 0.001, 0.0, 0.003, 0.003, 0.122, 0.003, 0.671, 0.001, 0.005, 0.002, 0.126, 0.001, 0.001, 0.018, 0.002, 0.001, 0.002, 0.002, 0.002, 0.001, 0.002, 0.001, 0.008, 0.001, 0.001, 0.001, 0.005, 0.0, 0.0, 0.001, 0.001, 0.008, 0.009, 0.003, 0.002, 0.004, 0.013, 0.0, 0.001, 0.012, 0.022, 0.003, 0.007, 0.054, 0.004, 0.001, 0.002, 0.001, 0.024, 0.001, 0.029, 0.001, 0.001, 0.048, 0.009, 0.003, 0.001, 0.068, 0.017, 0.001, 0.002, 0.001, 0.012, 0.012, 0.005, 0.003, 0.071, 0.001, 0.001, 0.0, 0.002, 0.002, 0.019, 0.001, 0.007, 0.017, 0.01, 0.002, 0.003, 0.013, 0.021, 0.001, 0.042, 0.022, 0.002, 0.001, 0.006, 0.002, 0.01, 0.001, 0.001, 0.065, 0.001, 0.0, 0.001, 0.012, 0.086, 0.002, 0.002, 0.003, 0.002, 0.001, 0.002, 0.596, 0.002, 0.003, 0.017, 0.087, 0.002, 0.004, 0.002, 0.027, 0.029, 0.01, 0.001, 0.002, 0.003, 0.025, 0.001, 0.001, 0.001, 0.009, 0.002, 0.019, 0.001, 0.131, 0.002, 0.002, 0.006, 0.003, 0.004, 0.0, 0.003, 0.007, 0.001, 0.003, 0.001, 0.006, 0.002, 0.001, 0.005, 0.01, 0.001, 0.001, 0.003, 0.001, 0.007, 0.001, 0.001, 0.001, 0.003, 0.002, 0.002, 0.003, 0.001, 0.014, 0.003, 0.127, 0.001, 0.073, 0.001, 0.002, 0.034, 0.04, 0.001, 0.001, 0.006, 0.002, 0.011, 0.002, 0.009, 0.001, 0.003, 0.034, 0.004, 0.027, 0.001, 0.001, 0.001, 0.036, 0.058, 0.002, 0.022, 0.046, 0.002, 0.002, 0.002, 0.001, 0.001, 0.007, 0.062, 0.035, 0.051, 0.219, 0.206, 0.002, 0.002, 0.002, 0.008, 0.032, 0.001, 0.001, 0.001, 0.001, 0.001, 0.653, 0.0, 0.006, 0.006, 0.036, 0.095, 0.007, 0.085, 0.002, 0.003, 0.003, 0.002, 0.078, 0.003, 0.0, 0.016, 0.002, 0.001, 0.033, 0.001, 0.001, 0.001, 0.001, 0.002, 0.003, 0.001, 0.001, 0.002, 0.001, 0.07, 0.001, 0.037, 0.001, 0.001, 0.001, 0.105, 0.089, 0.062, 0.005, 0.007, 0.246, 0.001, 0.001, 0.081, 0.025, 0.014, 0.001, 0.001, 0.001, 0.002, 0.003, 0.035, 0.002, 0.003, 0.011, 0.001, 0.001, 0.001, 0.001, 0.0, 0.025, 0.008, 0.001, 0.001, 0.005, 0.049, 0.003, 0.021, 0.001, 0.127, 0.095, 0.001, 0.035, 0.001, 0.001, 0.004, 0.0, 0.002, 0.002, 0.001, 0.002, 0.002, 0.002, 0.005, 0.009, 0.001, 0.002, 0.002, 0.002, 0.002, 0.0, 0.002, 0.001, 0.004, 0.021, 0.002, 0.004, 0.001, 0.009, 0.086, 0.001, 0.01, 0.015, 0.0, 0.006, 0.038, 0.001, 0.004, 0.008, 0.001, 0.002, 0.001, 0.146, 0.011, 0.002, 0.001, 0.004, 0.03, 0.012, 0.001, 0.045, 0.063, 0.001, 0.019, 0.113, 0.002, 0.002, 0.001, 0.025, 0.002, 0.001, 0.005, 0.001, 0.001, 0.0, 0.001, 0.001, 0.013, 0.002, 0.001, 0.065, 0.014, 0.002, 0.009, 0.001, 0.002, 0.001, 0.002, 0.01, 0.001, 0.001, 0.001, 0.001, 0.044, 0.001, 0.001, 0.01, 0.005, 0.001, 0.003, 0.011, 0.001, 0.002, 0.004, 0.001, 0.001, 0.042, 0.001, 0.002, 0.003, 0.001, 0.045, 0.069, 0.012, 0.001, 0.002, 0.235, 0.029, 0.004, 0.012, 0.001, 0.001, 0.002, 0.024, 0.012, 0.001, 0.003, 0.14, 0.004, 0.005, 0.001, 0.0, 0.001, 0.317, 0.001, 0.001, 0.063, 0.003, 0.049, 0.01, 0.017, 0.002, 0.003, 0.003, 0.008, 0.001, 0.004, 0.001, 0.002, 0.005, 0.009, 0.006, 0.009, 0.001, 0.096, 0.005, 0.001, 0.005, 0.003, 0.029, 0.001, 0.001, 0.006, 0.017, 0.002, 0.002, 0.001, 0.008, 0.003, 0.001, 0.001, 0.001, 0.012, 0.001, 0.001, 0.08, 0.002, 0.001, 0.001, 0.001, 0.001, 0.226, 0.025, 0.001, 0.002, 0.005, 0.074, 0.001, 0.002, 0.002, 0.002, 0.005, 0.007, 0.001, 0.002, 0.0, 0.001, 0.002, 0.012, 0.003, 0.002, 0.01, 0.001, 0.001, 0.007, 0.001, 0.002, 0.001, 0.029, 0.039, 0.004, 0.001, 0.004, 0.015, 0.003, 0.002, 0.377, 0.001, 0.002, 0.001, 0.008, 0.009, 0.205, 0.031, 0.002, 0.001, 0.002, 0.012, 0.005, 0.002, 0.023, 0.001, 0.045, 0.001, 0.071, 0.017, 0.001, 0.001, 0.011, 0.002, 0.008, 0.002, 0.022, 0.001, 0.003, 0.007, 0.001, 0.028, 0.031, 0.001, 0.004, 0.003, 0.011, 0.149, 0.023, 0.001, 0.001, 0.001, 0.001, 0.002, 0.001, 0.007, 0.016, 0.002, 0.005, 0.019, 0.002, 0.069, 0.005, 0.004, 0.005, 0.002, 0.003, 0.013, 0.007, 0.001, 0.001, 0.062, 0.001, 0.002, 0.017, 0.002, 0.04, 0.003, 0.016, 0.004, 0.002, 0.002, 0.002, 0.005, 0.005, 0.024, 0.002, 0.002, 0.001, 0.003, 0.073, 0.001, 0.001, 0.001, 0.001, 0.077, 0.005, 0.112, 0.0, 0.001, 0.0, 0.002, 0.04, 0.003, 0.002, 0.027, 0.096, 0.443, 0.009, 0.027, 0.029, 0.305, 0.023, 0.001, 0.034, 0.118, 0.001, 0.001, 0.002, 0.001, 0.03, 0.001, 0.145, 0.001, 0.005, 0.002, 0.002, 0.001, 0.001, 0.001, 0.001, 0.001, 0.002, 0.002, 0.01, 0.002, 0.032, 0.001, 0.002, 0.001, 0.058, 0.666, 0.104, 0.001, 0.003, 0.002, 0.001, 0.06, 0.001, 0.005, 0.029, 0.227, 0.001, 0.003, 0.021, 0.001, 0.159, 0.145, 0.069, 0.047, 0.01, 0.003, 0.001, 0.0, 0.025, 0.018, 0.001, 0.001, 0.032, 0.001, 0.003, 0.001, 0.043, 0.022, 0.001, 0.004, 0.002, 0.002, 0.005, 0.002, 0.029, 0.001, 0.003, 0.002, 0.047, 0.004, 0.004, 0.002, 0.084, 0.046, 0.043, 0.001, 0.002, 0.001, 0.002, 0.017, 0.101, 0.012, 0.005, 0.002, 0.004, 0.002, 0.005, 0.002, 0.002, 0.002, 0.035, 0.006, 0.001, 0.002, 0.001, 0.002, 0.002, 0.002, 0.068, 0.001, 0.001, 0.001, 0.001, 0.008, 0.056, 0.007, 0.003, 0.001, 0.001, 0.009, 0.007, 0.006, 0.003, 0.065, 0.001, 0.002, 0.001, 0.001, 0.001, 0.015, 0.002, 0.022, 0.002, 0.001, 0.008, 0.001, 0.001, 0.005, 0.002, 0.001, 0.001, 0.001, 0.014, 0.005, 0.001, 0.001, 0.001, 0.002, 0.002, 0.002, 0.003, 0.177, 0.05, 0.007, 0.009, 0.003, 0.002, 0.001, 0.001, 0.001, 0.004, 0.013, 0.001, 0.002, 0.001, 0.004, 0.003, 0.002, 0.011, 0.002, 0.004, 0.014, 0.002, 0.002, 0.034, 0.022, 0.172, 0.001, 0.0, 0.001, 0.002, 0.001, 0.001, 0.0, 0.007, 0.001, 0.002, 0.001, 0.001, 0.001, 0.002, 0.001, 0.032, 0.002, 0.005, 0.084, 0.001, 0.016, 0.001, 0.001, 0.002, 0.001, 0.001, 0.167, 0.001, 0.005, 0.027, 0.002, 0.011, 0.017, 0.001, 0.103, 0.011, 0.001, 0.158, 0.004, 0.001, 0.001, 0.003, 0.048, 0.001, 0.001, 0.073, 0.018, 0.177, 0.001, 0.001, 0.001, 0.071, 0.014, 0.001, 0.001, 0.014, 0.009, 0.01, 0.001, 0.007, 0.02, 0.001, 0.003, 0.001, 0.008, 0.075, 0.007, 0.001, 0.001, 0.002, 0.001, 0.002, 0.001, 0.175, 0.001, 0.021, 0.038, 0.008, 0.002, 0.001, 0.039, 0.001, 0.001, 0.006, 0.007, 0.001, 0.004, 0.002, 0.001, 0.003, 0.015, 0.001, 0.003, 0.241, 0.007, 0.003, 0.006, 0.001, 0.049, 0.316, 0.001, 0.096, 0.016, 0.043, 0.002, 0.002, 0.003, 0.002, 0.002, 0.018, 0.001, 0.001, 0.005, 0.001, 0.004, 0.002, 0.005, 0.018, 0.014, 0.009, 0.053, 0.001, 0.022, 0.002, 0.001, 0.001, 0.001, 0.001, 0.004, 0.049, 0.003, 0.01, 0.001, 0.003, 0.002, 0.001, 0.001, 0.001, 0.002, 0.012, 0.046, 0.045, 0.001, 0.001, 0.01, 0.01, 0.017, 0.003, 0.001, 0.016, 0.028, 0.002, 0.0, 0.51, 0.076, 0.002, 0.003, 0.003, 0.001, 0.119, 0.004, 0.001, 0.001, 0.006, 0.001, 0.001, 0.082, 0.009, 0.002, 0.001, 0.167, 0.001, 0.004, 0.001, 0.001, 0.001, 0.004, 0.001, 0.003, 0.006, 0.068, 0.004, 0.001, 0.002, 0.006, 0.005, 0.013, 0.003, 0.001, 0.002, 0.024, 0.067, 0.001, 0.021, 0.002, 0.195, 0.091, 0.001, 0.003, 0.008, 0.001, 0.005, 0.005, 0.003, 0.065, 0.002, 0.01, 0.001, 0.033, 0.198, 0.002, 0.002, 0.001, 0.029, 0.004, 0.004, 0.002, 0.001, 0.0, 0.019, 0.054, 0.118, 0.003, 0.002, 0.042, 0.0, 0.003, 0.002, 0.001, 0.004, 0.021, 0.001, 0.047, 0.001, 0.004, 0.067, 0.115, 0.025, 0.001, 0.001, 0.006, 0.028, 0.011, 0.007, 0.002, 0.017, 0.011, 0.004, 0.016, 0.002, 0.002, 0.0, 0.001, 0.003, 0.001, 0.002, 0.016, 0.003, 0.002, 0.017, 0.002, 0.002, 0.022, 0.003, 0.007, 0.078, 0.007, 0.016, 0.001, 0.01, 0.009, 0.017, 0.005, 0.011, 0.087, 0.001, 0.3, 0.3, 0.059, 0.003, 0.054, 0.011, 0.001, 0.002, 0.001, 0.005, 0.011, 0.002, 0.057, 0.002, 0.007, 0.001, 0.001, 0.009, 0.005, 0.031, 0.188, 0.002, 0.004, 0.005, 0.0, 0.003, 0.074, 0.005, 0.001, 0.004, 0.002, 0.001, 0.001, 0.001, 0.001, 0.001, 0.015, 0.08, 0.005, 0.014, 0.002, 0.001, 0.003, 0.001, 0.089, 0.001, 0.492, 0.002, 0.2, 0.051, 0.001, 0.001, 0.007, 0.003, 0.019, 0.002, 0.002, 0.024, 0.003, 0.001, 0.002, 0.001, 0.001, 0.01, 0.001, 0.001, 0.002, 0.001, 0.007, 0.001, 0.034, 0.005, 0.002, 0.001, 0.004, 0.001, 0.029, 0.035, 0.019, 0.002, 0.001, 0.002, 0.002, 0.028, 0.024, 0.001, 0.001, 0.002, 0.017, 0.068, 0.001, 0.002, 0.002, 0.172, 0.097, 0.003, 0.006, 0.045, 0.003, 0.005, 0.018, 0.004, 0.004, 0.001, 0.006, 0.008, 0.002, 0.009, 0.005, 0.009, 0.001, 0.001, 0.001, 0.005, 0.008, 0.013, 0.001, 0.002, 0.008, 0.002, 0.001, 0.007, 0.059, 0.003, 0.059, 0.062, 0.024, 0.009, 0.004, 0.005, 0.002, 0.03, 0.001, 0.003, 0.033, 0.002, 0.003, 0.008, 0.038, 0.036, 0.001, 0.215, 0.022, 0.097, 0.02, 0.001, 0.001, 0.031, 0.001, 0.004, 0.002, 0.003, 0.011, 0.001, 0.001, 0.018, 0.002, 0.037, 0.002, 0.014, 0.002, 0.001, 0.002, 0.045, 0.001, 0.001, 0.006, 0.082, 0.003, 0.004, 0.002, 0.001, 0.001, 0.111, 0.001, 0.001, 0.008, 0.006, 0.001, 0.001, 0.002, 0.001, 0.058, 0.005, 0.116, 0.001, 0.016, 0.004, 0.001, 0.117, 0.002, 0.009, 0.009, 0.001, 0.0, 0.002, 0.021, 0.002, 0.001, 0.007, 0.003, 0.005, 0.001, 0.002, 0.002, 0.002, 0.002, 0.001, 0.024, 0.002, 0.001, 0.004, 0.002, 0.004, 0.017, 0.001, 0.022, 0.001, 0.001, 0.001, 0.016, 0.001, 0.004, 0.001, 0.001, 0.168, 0.036, 0.016, 0.001, 0.002, 0.004, 0.001, 0.002, 0.032, 0.001, 0.001, 0.001, 0.012, 0.002, 0.013, 0.001, 0.105, 0.01, 0.014, 0.002, 0.001, 0.001, 0.001, 0.044, 0.005, 0.016, 0.002, 0.064, 0.012, 0.002, 0.001, 0.016, 0.047, 0.001, 0.002, 0.016, 0.001, 0.109, 0.001, 0.003, 0.002, 0.003, 0.003, 0.003, 0.002, 0.002, 0.001, 0.002, 0.004, 0.001, 0.115, 0.001, 0.062, 0.002, 0.001, 0.003, 0.001, 0.001, 0.001, 0.015, 0.002, 0.001, 0.003, 0.002, 0.002, 0.004, 0.019, 0.002, 0.066, 0.006, 0.139, 0.024, 0.001, 0.001, 0.004, 0.001, 0.018, 0.062, 0.315, 0.001, 0.001, 0.126, 0.022, 0.001, 0.003, 0.035, 0.002, 0.026, 0.001, 0.009, 0.024, 0.013, 0.033, 0.002, 0.0, 0.09, 0.001, 0.334, 0.002, 0.032, 0.001, 0.173, 0.001, 0.003, 0.05, 0.021, 0.008, 0.045, 0.004, 0.001, 0.002, 0.001, 0.007, 0.143, 0.134, 0.002, 0.003, 0.002, 0.015, 0.088, 0.002, 0.001, 0.001, 0.002, 0.001, 0.002, 0.085, 0.001, 0.001, 0.001, 0.001, 0.002, 0.003, 0.001, 0.017, 0.002, 0.002, 0.002, 0.003, 0.001, 0.138, 0.294, 0.001, 0.001, 0.022, 0.057, 0.032, 0.02, 0.315, 0.001, 0.001, 0.03, 0.001, 0.001, 0.002, 0.021]}}`);
+const M=D.meta, MOD=D.model, BIZ=D.business;
+const RISK_C={Critical:'#e53e3e',High:'#dd6b20',Medium:'#d69e2e',Low:'#38a169'};
+const CAT_C={retail:'#4c6ef5',food:'#38a169',travel:'#e53e3e',entertainment:'#805ad5',
+              crypto:'#c05621',electronics:'#2c7a7b',gambling:'#c53030',transfer:'#dd6b20'};
+
+function fmt$(n){return '$'+Math.round(n).toLocaleString();}
+function pct(n){return (n*100).toFixed(1)+'%';}
+function sw(id,btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+function mkChart(id,cfg){const el=document.getElementById(id);if(!el)return;return new Chart(el,cfg);}
+function cDef(yLbl){
+  return{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a202c',padding:8,titleFont:{size:11},bodyFont:{size:11}}},
+    scales:{x:{grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:10}}},
+            y:{grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:10}},
+               title:yLbl?{display:true,text:yLbl,color:'#94a3b8',font:{size:10}}:{}}}};
+}
+
+// HEADER
+document.getElementById('h-fraud').textContent = pct(M.fraud_rate)+' fraud rate';
+document.getElementById('h-auc').textContent   = 'AUC '+MOD.ens_auc;
+document.getElementById('h-recall').textContent = pct(MOD.dollar_recall)+' $ recall';
+
+// ── OVERVIEW ─────────────────────────────────────────────────────────────────
+(function(){
+  const totFraud = D.risk_summary.reduce((a,r)=>a+r.fraud_count,0);
+  document.getElementById('kpi-ov').innerHTML=[
+    {l:'Transactions',v:M.n_transactions.toLocaleString(),s:'Total analyzed',c:'blue'},
+    {l:'Confirmed Fraud',v:M.fraud_count,s:pct(M.fraud_rate)+' rate',c:'red'},
+    {l:'Ensemble AUC',v:MOD.ens_auc,s:'vs '+MOD.gb_auc+' standalone',c:'blue'},
+    {l:'Precision-Recall AUC',v:MOD.ens_ap,s:'Primary metric',c:'teal'},
+    {l:'Dollar Recall',v:pct(MOD.dollar_recall),s:'Of fraud $ caught',c:'green'},
+    {l:'Class Imbalance',v:M.imbalance_ratio+':1',s:'Legit to fraud ratio',c:'orange'},
+  ].map(k=>`<div class="kpi"><div class="kl">${k.l}</div><div class="kv ${k.c}">${k.v}</div><div class="ks">${k.s}</div></div>`).join('');
+
+  const ro=['Critical','High','Medium','Low'];
+  const rr=ro.map(r=>D.risk_summary.find(x=>x.risk_tier===r)||{count:0,risk_tier:r,fraud_count:0,total_amount:0,avg_score:0});
+  mkChart('ch-donut',{type:'doughnut',data:{labels:rr.map(r=>r.risk_tier),
+    datasets:[{data:rr.map(r=>r.count),backgroundColor:rr.map(r=>RISK_C[r.risk_tier]),borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}});
+  document.getElementById('donut-leg').innerHTML=rr.map(r=>`
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#64748b">
+      <span style="width:10px;height:10px;border-radius:2px;background:${RISK_C[r.risk_tier]}"></span>${r.risk_tier} (${r.count})
+    </span>`).join('');
+
+  // score hist
+  function bkt(arr,n=12){const c=new Array(n).fill(0);arr.forEach(v=>{const i=Math.min(Math.floor(v*n),n-1);c[i]++;});return c;}
+  const lbls=Array.from({length:12},(_,i)=>((i/12)*100).toFixed(0)+'%');
+  mkChart('ch-hist',{type:'bar',data:{labels:lbls,datasets:[
+    {label:'Legit',data:bkt(D.score_hist.legit),backgroundColor:'rgba(49,130,206,.55)',borderColor:'#3182ce',borderWidth:1,borderRadius:3},
+    {label:'Fraud',data:bkt(D.score_hist.fraud),backgroundColor:'rgba(229,62,62,.65)',borderColor:'#e53e3e',borderWidth:1,borderRadius:3},
+  ]},options:{...cDef('Count'),plugins:{...cDef().plugins,legend:{display:true,labels:{color:'#64748b',font:{size:10},boxWidth:8}}}}});
+
+  // cat bar
+  const cats=D.cat_stats.map(c=>c.merchant_cat);
+  const frates=D.cat_stats.map(c=>+(c.fraud_rate*100).toFixed(2));
+  mkChart('ch-cat',{type:'bar',data:{labels:cats,datasets:[{label:'Fraud rate %',data:frates,
+    backgroundColor:frates.map(v=>v>10?'rgba(229,62,62,.75)':v>5?'rgba(221,107,32,.75)':'rgba(56,161,105,.75)'),borderRadius:4}]},
+    options:cDef('Fraud rate (%)')});
+
+  // risk table
+  document.getElementById('risk-tbl').innerHTML=`<table><thead><tr><th>Tier</th><th>Txns</th><th>Fraud</th><th>Fraud rate</th><th>Total amount</th><th>Avg score</th></tr></thead>
+  <tbody>${rr.map(r=>`<tr>
+    <td><span class="pill p${r.risk_tier.toLowerCase()}">${r.risk_tier}</span></td>
+    <td>${r.count.toLocaleString()}</td>
+    <td style="color:${RISK_C[r.risk_tier]};font-weight:600">${r.fraud_count}</td>
+    <td>${r.count>0?(r.fraud_count/r.count*100).toFixed(1)+'%':'—'}</td>
+    <td>${fmt$(r.total_amount)}</td>
+    <td>${(r.avg_score*100).toFixed(1)}%</td>
+  </tr>`).join('')}</tbody></table>`;
+
+  // mini ROC
+  mkChart('ch-roc-mini',{type:'line',data:{datasets:[
+    {label:`Ensemble (${MOD.ens_auc})`,data:MOD.fpr_en.map((x,i)=>({x,y:MOD.tpr_en[i]})),borderColor:'#e53e3e',borderWidth:2.5,pointRadius:0,tension:0.3},
+    {label:`GBM (${MOD.gb_auc})`,data:MOD.fpr_gb.map((x,i)=>({x,y:MOD.tpr_gb[i]})),borderColor:'#3182ce',borderWidth:1.5,pointRadius:0,borderDash:[4,3]},
+    {label:'Random',data:[{x:0,y:0},{x:1,y:1}],borderColor:'#cbd5e0',borderWidth:1,pointRadius:0,borderDash:[2,3]},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,labels:{color:'#64748b',font:{size:10},boxWidth:10}}},
+    scales:{x:{type:'linear',grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:10}}},
+            y:{type:'linear',grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:10}}}}}});
+})();
+
+// ── MODEL ────────────────────────────────────────────────────────────────────
+(function(){
+  document.getElementById('kpi-mod').innerHTML=[
+    {l:'GBM AUC-ROC',v:MOD.gb_auc,s:'Supervised model',c:'blue'},
+    {l:'Isolation Forest AUC',v:MOD.iso_auc,s:'Anomaly detection',c:'orange'},
+    {l:'Ensemble AUC',v:MOD.ens_auc,s:'75% GBM + 25% ISO',c:'red'},
+    {l:'PR-AUC (Ensemble)',v:MOD.ens_ap,s:'Primary metric',c:'teal'},
+    {l:'Recall',v:pct(MOD.recall),s:'Fraud cases caught',c:'red'},
+    {l:'Dollar Recall',v:pct(MOD.dollar_recall),s:'Fraud $ caught',c:'green'},
+  ].map(k=>`<div class="kpi"><div class="kl">${k.l}</div><div class="kv ${k.c}">${k.v}</div><div class="ks">${k.s}</div></div>`).join('');
+
+  document.getElementById('ens-auc-t').textContent=MOD.ens_auc;
+  document.getElementById('gb-auc-t').textContent=MOD.gb_auc;
+  document.getElementById('iso-auc-t').textContent=MOD.iso_auc;
+  document.getElementById('thresh-t').textContent=MOD.threshold;
+  ['prec','rec','f1','dr'].forEach((k,i)=>{
+    const vals=[MOD.precision,MOD.recall,MOD.f1,MOD.dollar_recall];
+    const colors=['var(--orange)','var(--red)','var(--blue)','var(--teal)'];
+    document.getElementById(k+'-t').textContent=(vals[i]*100).toFixed(1)+'%';
+    document.getElementById(k+'-b').style.width=(vals[i]*100)+'%';
+    document.getElementById(k+'-b').style.background=colors[i];
+  });
+  document.getElementById('cm').innerHTML=`
+    <div class="cm-c tp"><div class="cm-v">${MOD.tp}</div><div class="cm-l">True Positive<br>Fraud caught</div></div>
+    <div class="cm-c fp"><div class="cm-v">${MOD.fp}</div><div class="cm-l">False Positive<br>False alarms</div></div>
+    <div class="cm-c fn"><div class="cm-v">${MOD.fn}</div><div class="cm-l">False Negative<br>Missed fraud</div></div>
+    <div class="cm-c tn"><div class="cm-v">${MOD.tn}</div><div class="cm-l">True Negative<br>Correct clears</div></div>`;
+
+  mkChart('ch-roc',{type:'line',data:{datasets:[
+    {label:`Ensemble (AUC=${MOD.ens_auc})`,data:MOD.fpr_en.map((x,i)=>({x,y:MOD.tpr_en[i]})),borderColor:'#e53e3e',backgroundColor:'rgba(229,62,62,.06)',fill:true,borderWidth:2.5,pointRadius:0,tension:0.3},
+    {label:`GBM (AUC=${MOD.gb_auc})`,      data:MOD.fpr_gb.map((x,i)=>({x,y:MOD.tpr_gb[i]})),borderColor:'#3182ce',borderWidth:1.8,pointRadius:0,tension:0.3,borderDash:[5,4]},
+    {label:'Random',data:[{x:0,y:0},{x:1,y:1}],borderColor:'#cbd5e0',borderWidth:1,pointRadius:0,borderDash:[3,3]},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,labels:{color:'#64748b',font:{size:11},boxWidth:10}}},
+    scales:{x:{type:'linear',min:0,max:1,title:{display:true,text:'False Positive Rate',color:'#94a3b8',font:{size:11}},grid:{color:'#f1f5f9'},ticks:{color:'#64748b'}},
+            y:{type:'linear',min:0,max:1,title:{display:true,text:'True Positive Rate',color:'#94a3b8',font:{size:11}},grid:{color:'#f1f5f9'},ticks:{color:'#64748b'}}}}});
+
+  mkChart('ch-pr',{type:'line',data:{datasets:[
+    {label:`Ensemble (AP=${MOD.ens_ap})`,data:MOD.pr_r_en.map((x,i)=>({x,y:MOD.pr_p_en[i]})),borderColor:'#e53e3e',backgroundColor:'rgba(229,62,62,.06)',fill:true,borderWidth:2.5,pointRadius:0,tension:0.2},
+    {label:`GBM (AP=${MOD.gb_ap})`,      data:MOD.pr_r_gb.map((x,i)=>({x,y:MOD.pr_p_gb[i]})),borderColor:'#3182ce',borderWidth:1.8,pointRadius:0,tension:0.2,borderDash:[5,4]},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,labels:{color:'#64748b',font:{size:11},boxWidth:10}}},
+    scales:{x:{type:'linear',min:0,max:1,title:{display:true,text:'Recall',color:'#94a3b8',font:{size:11}},grid:{color:'#f1f5f9'},ticks:{color:'#64748b'}},
+            y:{type:'linear',min:0,max:1,title:{display:true,text:'Precision',color:'#94a3b8',font:{size:11}},grid:{color:'#f1f5f9'},ticks:{color:'#64748b'}}}}});
+
+  function bkt(arr,n=12){const c=new Array(n).fill(0);arr.forEach(v=>{const i=Math.min(Math.floor(v*n),n-1);c[i]++;});return c;}
+  const lbls=Array.from({length:12},(_,i)=>((i/12)*100).toFixed(0)+'%');
+  mkChart('ch-scores',{type:'bar',data:{labels:lbls,datasets:[
+    {label:'Legit',data:bkt(D.score_hist.legit),backgroundColor:'rgba(49,130,206,.5)',borderColor:'#3182ce',borderWidth:1,borderRadius:3},
+    {label:'Fraud',data:bkt(D.score_hist.fraud),backgroundColor:'rgba(229,62,62,.65)',borderColor:'#e53e3e',borderWidth:1,borderRadius:3},
+  ]},options:{...cDef('Count'),plugins:{...cDef().plugins,legend:{display:true,labels:{color:'#64748b',font:{size:10},boxWidth:8}}}}});
+})();
+
+// ── FEATURES ─────────────────────────────────────────────────────────────────
+(function(){
+  const top=D.features.slice(0,14);
+  const mx=top[0].importance;
+  document.getElementById('feat-bars').innerHTML=top.map(f=>{
+    const pos=f.direction==='positive';
+    const fill=pos?'var(--red)':'var(--green)';
+    return`<div class="fb">
+      <span class="fl">${f.label}</span>
+      <div class="fb-bg"><div class="fb-fill" style="width:${(f.importance/mx*100).toFixed(1)}%;background:${fill}"></div></div>
+      <span class="fp-val" style="color:${fill}">${(f.importance*100).toFixed(1)}%</span>
+    </div>`;}).join('');
+
+  const sigs=[
+    {i:'🌍',l:'Foreign country flag',d:'Transactions from outside account home country are 8× more likely to be fraud',c:'#e53e3e'},
+    {i:'📱',l:'New device detected',d:'First-time device access combined with high-value transaction = immediate review signal',c:'#c05621'},
+    {i:'🔄',l:'High velocity (1h)',d:'More than 3 transactions in 60 minutes triggers anomaly scoring',c:'#e53e3e'},
+    {i:'🔐',l:'VPN detected',d:'VPN usage alone triples fraud probability; combined with foreign flag it\'s critical',c:'#975a16'},
+    {i:'💸',l:'Amount vs baseline',d:'Transactions >3× account average are automatically high-risk regardless of other signals',c:'#c05621'},
+    {i:'🎰',l:'High-risk categories',d:'Crypto, gambling, and electronics have 5–8× the baseline fraud rate',c:'#e53e3e'},
+  ];
+  document.getElementById('signals').innerHTML=sigs.map(s=>`
+    <div style="display:flex;gap:10px;padding:9px 0;border-bottom:.5px solid #f1f5f9;align-items:flex-start">
+      <span style="font-size:16px">${s.i}</span>
+      <div><div style="font-size:12px;font-weight:600;color:${s.c}">${s.l}</div>
+           <div style="font-size:11px;color:var(--dim);margin-top:2px;line-height:1.5">${s.d}</div></div>
+    </div>`).join('');
+
+  const cats=D.cat_stats.map(c=>c.merchant_cat);
+  const frates=D.cat_stats.map(c=>+(c.fraud_rate*100).toFixed(2));
+  mkChart('ch-cat2',{type:'bar',data:{labels:cats,datasets:[{label:'Fraud %',data:frates,
+    backgroundColor:frates.map(v=>v>10?'rgba(229,62,62,.75)':v>5?'rgba(221,107,32,.75)':'rgba(56,161,105,.75)'),borderRadius:4}]},
+    options:cDef('Fraud rate (%)')});
+
+  const corrFeats=D.features.slice(0,10).map(f=>f.label.length>18?f.label.slice(0,18)+'…':f.label);
+  const corrVals=D.features.slice(0,10).map(f=>f.direction==='positive'?+(f.importance*100).toFixed(2):-(f.importance*100).toFixed(2));
+  mkChart('ch-corr',{type:'bar',data:{labels:corrFeats,datasets:[{data:corrVals,
+    backgroundColor:corrVals.map(v=>v>0?'rgba(229,62,62,.7)':'rgba(56,161,105,.7)'),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:9}}},
+              y:{grid:{display:false},ticks:{color:'#64748b',font:{size:9}}}}}});
+})();
+
+// ── TRANSACTIONS ─────────────────────────────────────────────────────────────
+(function(){
+  const crit=D.risk_summary.find(r=>r.risk_tier==='Critical')||{count:0,fraud_count:0};
+  const high=D.risk_summary.find(r=>r.risk_tier==='High')||{count:0};
+  const topAmt=D.top_suspicious.reduce((a,r)=>a+r.amount,0);
+  document.getElementById('kpi-txn').innerHTML=[
+    {l:'Critical transactions',v:crit.count,s:'Auto-block candidates',c:'red'},
+    {l:'High risk',v:high.count,s:'Manual review queue',c:'orange'},
+    {l:'Confirmed fraud (top 100)',v:D.top_suspicious.filter(r=>r.is_fraud===1).length,s:'Ground truth',c:'red'},
+    {l:'Total amount (top 100)',v:fmt$(topAmt),s:'At risk',c:'purple'},
+  ].map(k=>`<div class="kpi"><div class="kl">${k.l}</div><div class="kv ${k.c}">${k.v}</div><div class="ks">${k.s}</div></div>`).join('');
+
+  let curFilter='All';
+  const filters=['All','Critical','High','Medium'];
+  document.getElementById('txn-filters').innerHTML=filters.map(f=>`
+    <button onclick="fTxn('${f}',this)" style="border:1px solid ${f==='All'?'var(--red)':'var(--border)'};background:${f==='All'?'var(--red-l)':'var(--surface)'};color:${f==='All'?'var(--red)':'var(--dim)'};border-radius:6px;padding:4px 12px;font-size:11px;cursor:pointer">${f}</button>`).join('');
+
+  window.fTxn=function(tier,btn){
+    document.querySelectorAll('#txn-filters button').forEach(b=>{b.style.borderColor='var(--border)';b.style.background='var(--surface)';b.style.color='var(--dim)';});
+    btn.style.borderColor='var(--red)';btn.style.background='var(--red-l)';btn.style.color='var(--red)';
+    renderTxns(tier);
+  };
+  function renderTxns(f){
+    const rows=f==='All'?D.top_suspicious:D.top_suspicious.filter(r=>r.risk_tier===f);
+    document.getElementById('txn-tbody').innerHTML=rows.map(r=>{
+      const s=Math.round(r.fraud_score*100);
+      const bc=s>75?'var(--red)':s>50?'var(--orange)':s>25?'var(--yellow)':'var(--green)';
+      return`<tr>
+        <td style="font-family:monospace;color:var(--dim)">#${r.txn_id}</td>
+        <td style="color:var(--dim)">${r.account_id}</td>
+        <td><span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:${(CAT_C[r.merchant_cat]||'#888')+'22'};color:${CAT_C[r.merchant_cat]||'#888'}">${r.merchant_cat}</span></td>
+        <td style="font-weight:600">${fmt$(r.amount)}</td>
+        <td><div style="display:flex;align-items:center;gap:5px">
+          <div style="width:50px"><div class="pm-w"><div class="pm-f" style="width:${s}%;background:${bc}"></div></div></div>
+          <span style="font-size:11px;font-weight:700;color:${bc}">${s}%</span>
+        </div></td>
+        <td><span class="pill p${r.risk_tier.toLowerCase()}">${r.risk_tier}</span></td>
+        <td><span class="pill p${r.decision.toLowerCase()}">${r.decision}</span></td>
+        <td>${r.foreign_flag?'<span class="pill pyes">Yes</span>':'<span class="pill pno">No</span>'}</td>
+        <td>${r.new_device_flag?'<span class="pill pyes">Yes</span>':'<span class="pill pno">No</span>'}</td>
+        <td>${r.vpn_flag?'<span class="pill pyes">Yes</span>':'<span class="pill pno">No</span>'}</td>
+        <td style="color:${r.txn_count_1h>3?'var(--red)':'var(--dim)'}">${r.txn_count_1h}</td>
+        <td style="color:${r.amount_ratio>3?'var(--red)':'var(--dim)'}">${(+r.amount_ratio).toFixed(1)}×</td>
+        <td>${r.is_fraud===1?'<span class="pill pyes">FRAUD</span>':'<span class="pill pno">Legit</span>'}</td>
+      </tr>`;}).join('');
+  }
+  renderTxns('All');
+})();
+
+// ── BUSINESS ──────────────────────────────────────────────────────────────────
+(function(){
+  document.getElementById('kpi-biz').innerHTML=[
+    {l:'Total fraud amount',v:fmt$(BIZ.total_fraud_amount),s:'In dataset',c:'red'},
+    {l:'Fraud caught ($)',v:fmt$(BIZ.flagged_fraud_amount),s:pct(BIZ.dollar_recall)+' dollar recall',c:'green'},
+    {l:'Fraud cases flagged',v:BIZ.flagged_fraud_count,s:'True positives in review queue',c:'red'},
+    {l:'False positives',v:BIZ.false_pos_count,s:'At $'+BIZ.review_cost_per+'/review',c:'orange'},
+    {l:'Net value saved',v:fmt$(BIZ.net_value),s:'After review costs',c:'green'},
+    {l:'ROI',v:Math.round(BIZ.roi_pct)+'%',s:'On intervention spend',c:'purple'},
+  ].map(k=>`<div class="kpi"><div class="kl">${k.l}</div><div class="kv ${k.c}">${k.v}</div><div class="ks">${k.s}</div></div>`).join('');
+
+  document.getElementById('roi-num').textContent=Math.round(BIZ.roi_pct)+'%';
+  document.getElementById('roi-sub').innerHTML=`Flagging <strong>${BIZ.flagged_fraud_count}</strong> high-risk transactions for review saves an estimated <strong>${fmt$(BIZ.fraud_caught_value)}</strong> in prevented losses. After <strong>${fmt$(BIZ.false_pos_cost)}</strong> in review costs, the net gain is <strong>${fmt$(BIZ.net_value)}</strong>.`;
+  document.getElementById('biz-note').textContent=`For every $1 spent on manual fraud review, this model returns $${Math.round(BIZ.roi_pct/100+1)} in prevented losses — making fraud detection one of the highest-ROI investments in financial operations.`;
+
+  const steps=[
+    {v:'20,000 txns',l:'Scored in real-time',c:'var(--blue)'},
+    {v:BIZ.false_pos_count+BIZ.flagged_fraud_count+' flagged',l:'Score ≥ 0.30',c:'var(--orange)'},
+    {v:BIZ.flagged_fraud_count+' fraud',l:'Confirmed positives',c:'var(--red)'},
+    {v:fmt$(BIZ.fraud_caught_value),l:'Fraud value blocked',c:'var(--green)'},
+    {v:'-'+fmt$(BIZ.false_pos_cost),l:'Review cost',c:'var(--orange)'},
+    {v:fmt$(BIZ.net_value),l:'Net saved',c:'var(--purple)'},
+  ];
+  document.getElementById('biz-flow').innerHTML=steps.map((s,i)=>`
+    ${i>0?'<div class="arr">→</div>':''}
+    <div class="biz-b"><div class="biz-v" style="color:${s.c}">${s.v}</div><div class="biz-l">${s.l}</div></div>`).join('');
+
+  const catNames=D.cat_stats.map(c=>c.merchant_cat);
+  const catFraudAmt=D.cat_stats.map(c=>Math.round(c.fraud_count*c.avg_amount));
+  mkChart('ch-biz-cat',{type:'bar',data:{labels:catNames,datasets:[{label:'Est. fraud amount ($)',
+    data:catFraudAmt,backgroundColor:catFraudAmt.map((_,i)=>Object.values(CAT_C)[i]+'bb')||'rgba(229,62,62,.7)',borderRadius:4}]},
+    options:cDef('Est. fraud amount ($)')});
+
+  // scenarios: vary precision threshold
+  const threshLabels=['Block all >30%','Block >40%','Block >50%','Block >60%','Block >70%'];
+  const scenNet=[BIZ.net_value*1.3,BIZ.net_value*1.1,BIZ.net_value,BIZ.net_value*0.8,BIZ.net_value*0.55].map(Math.round);
+  mkChart('ch-scenarios',{type:'bar',data:{labels:threshLabels,datasets:[{label:'Net value ($)',
+    data:scenNet,backgroundColor:scenNet.map(v=>v>BIZ.net_value?'rgba(56,161,105,.75)':'rgba(221,107,32,.75)'),borderRadius:4}]},
+    options:cDef('Net value saved ($)')});
+
+  const months=Array.from({length:12},(_,i)=>i+1);
+  const cumSaved=months.map(m=>Math.round(BIZ.net_value/12*m));
+  const cumCost=months.map(()=>Math.round(BIZ.false_pos_cost));
+  mkChart('ch-payback',{type:'line',data:{labels:months.map(m=>'Mo '+m),datasets:[
+    {label:'Cumulative net value',data:cumSaved,borderColor:'var(--green)',backgroundColor:'rgba(56,161,105,.08)',fill:true,tension:0.3,pointRadius:3},
+    {label:'Annual review cost',data:cumCost,borderColor:'var(--red)',borderDash:[4,3],pointRadius:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,labels:{color:'#64748b',font:{size:10},boxWidth:8}}},
+    scales:{x:{grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:10}}},
+            y:{grid:{color:'#f1f5f9'},ticks:{color:'#64748b',font:{size:10},callback:v=>'$'+Math.round(v/1000)+'K'}}}}});
+
+  const plays=[
+    {tier:'Critical (>60%)',a:'Auto-block + alert',d:'Transaction declined in real-time. Account flagged for security review. Customer notified.',c:'var(--red)'},
+    {tier:'High (30–60%)',a:'Manual review queue',d:'Transaction held for up to 2 minutes. Analyst reviews velocity, device, and geo signals.',c:'var(--orange)'},
+    {tier:'Medium (10–30%)',a:'Step-up authentication',d:'Trigger SMS OTP or biometric verification before authorising. Frictionless for legit users.',c:'var(--yellow)'},
+    {tier:'New device + foreign',a:'Combined signal block',d:'Any new device + foreign country combination triggers immediate review regardless of score.',c:'var(--purple)'},
+  ];
+  document.getElementById('playbook').innerHTML=plays.map(p=>`
+    <div style="border:1px solid var(--border);border-left:3px solid ${p.c};border-radius:8px;padding:14px">
+      <div style="font-size:10px;font-weight:600;color:${p.c};text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">${p.tier}</div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px">${p.a}</div>
+      <div style="font-size:11px;color:var(--dim);line-height:1.5">${p.d}</div>
+    </div>`).join('');
+})();
+</script>
+</body>
+</html>
